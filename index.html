@@ -246,10 +246,13 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
    <label>¿Dónde se generó la venta?<select id="ch"></select></label>
    <label>Margen objetivo (%)<input id="m" type="number" min="0" max="95" step="1" value="40"></label>
   </div>
-  <details class="adv" id="adv"><summary>Envío, publicidad y probar un precio</summary>
+  <label class="chk"><input id="shon" type="checkbox"> Incluir costo de envío en esta cotización</label>
+  <div class="row" id="shr" hidden>
+   <label>Costo del envío de este pedido (US$)<input id="sl" type="number" min="0" step="0.5" placeholder="0"><small id="shh">Se reparte entre todas las piezas del pedido.</small></label>
+  </div>
+  <details class="adv" id="adv"><summary>Envío cobrado, publicidad y probar un precio</summary>
    <div class="row">
-    <label>Envío que paga el cliente (US$)<input id="sb" type="number" min="0" step="0.5" placeholder="0"></label>
-    <label>Etiqueta de envío que pagas (US$)<input id="sl" type="number" min="0" step="0.5" placeholder="0"></label>
+    <label>Envío que paga el cliente (US$ por pedido)<input id="sb" type="number" min="0" step="0.5" placeholder="0"></label>
     <label>Probar un precio (US$)<input id="tp" type="number" min="0" step="0.05" placeholder="opcional"></label>
    </div>
    <label class="chk"><input id="adon" type="checkbox"> Se cobra publicidad en esta venta</label>
@@ -297,6 +300,13 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
    <div class="row">
     <label>Empaque por pieza (US$)<input id="pk" type="number" min="0" step="0.05" value="0.80"><small>Caja, bolsa, cinta, tarjeta</small></label>
    </div>
+  </fieldset>
+  <fieldset><legend>Envío</legend>
+   <div class="row">
+    <label>Costo de envío estándar por pedido (US$)<input id="sh" type="number" min="0" step="0.5" value="0"><small>Lo que pagas al courier o transporte. Se reparte entre las piezas del pedido.</small></label>
+   </div>
+   <label class="chk"><input id="shd" type="checkbox"> Incluir el envío automáticamente en cada cotización nueva</label>
+   <div style="height:12px"></div>
   </fieldset>
   <fieldset><legend>Tu tiempo</legend>
    <div class="row">
@@ -388,6 +398,7 @@ const spool=(c,s)=>`<svg class="sp" width="${s||30}" height="${s||30}" viewBox="
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 
 /* ---------- Almacenamiento: base de datos del artefacto, con respaldo local ---------- */
+var SHT=false;
 const S={mats:[],jobs:[],mode:'local',db:null,loaded:{mats:false,jobs:false},local:[],cfgSet:false,cfgLoaded:true};
 const OPEN=new Set();
 const LK={mats:'ritual-mat',jobs:'ritual-jobs'};
@@ -462,6 +473,9 @@ function fxSum(){
  const e=$('fxs');e.hidden=!FIL.length;if(!FIL.length)return;
  const L=filList(),tot=num('g'),used=r1(L.slice(1).reduce((a,f)=>a+f.g,0));
  e.innerHTML='<h3>Reparto del filamento</h3>'+L.map((f,i)=>`<div class="fr">${spool(f.m?f.m.c:'#888888',16)}<span>${esc(f.m?f.m.n:'Manual')}${i===0?' <small>(resto de la placa)</small>':''}</span><b>${fmt(f.g)} g</b><i>${tot?pc(f.g/tot):''}</i></div>`).join('')+
+  (()=>{const pl=Math.max(1,num('pl')),nd={};L.forEach(f=>{if(f.m)nd[f.m.id]=(nd[f.m.id]||0)+f.g*pl});
+   return '<h3 style="margin-top:10px">Se descuenta del inventario'+(pl>1?' ('+pl+' placas)':'')+'</h3>'+Object.keys(nd).map(id=>{const m=S.mats.find(x=>x.id===id),n=r1(nd[id]),ok=m.s>=n;
+    return `<div class="fr${ok?'':' neg'}">${spool(m.c,16)}<span>${esc(m.n)} · stock ${fmt(m.s)} g${ok?'':' · no alcanza'}</span><b>${fmt(n)} g</b><i></i></div>`}).join('')})()+
   (used>tot?`<div class="neg" style="margin-top:6px">Los filamentos adicionales suman ${fmt(used)} g y la placa tiene ${fmt(tot)} g. Sube los gramos totales.</div>`:'');
 }
 function renderFx(){
@@ -494,9 +508,12 @@ function cost(){
 function solve(c,k,m,ad){
  const p=(k.pct+(ad?k.ad:0))/100,den=1-p-m;
  if(den<=0)return null;
- return (c.C+num('sl')+k.fl)/den-num('sb');
+ return (c.C+shipPP()+k.fl)/den-sbPP();
 }
-function net(c,k,P,ad){const T=P+num('sb'),p=(k.pct+(ad?k.ad:0))/100;return{T,fees:T*p+k.fl,net:T*(1-p)-k.fl-c.C-num('sl')}}
+const qtyP=()=>Math.max(1,num('n'))*Math.max(1,num('pl'));
+const shipC=()=>$('shon').checked?($('sl').value!==''?num('sl'):num('sh')):0;
+const shipPP=()=>shipC()/qtyP(),sbPP=()=>num('sb')/qtyP();
+function net(c,k,P,ad){const T=P+sbPP(),p=(k.pct+(ad?k.ad:0))/100;return{T,fees:T*p+k.fl,net:T*(1-p)-k.fl-c.C-shipPP()}}
 const row=(a,b,cl)=>`<tr${cl?` class="${cl}"`:''}><td>${a}</td><td>${b}</td></tr>`;
 let LAST=null;
 const hourWear=()=>num('ph')?num('pc')/num('ph'):0;
@@ -504,12 +521,14 @@ function cfgHour(){
  const el=num('w')/1000*num('kw'),we=hourWear(),mt=num('mt'),wk=num('wk'),tot=el+we+mt+wk;
  $('chero').innerHTML=`<div class="k">Costo por hora de impresión</div><div class="big">${money(tot)}</div><div class="sub">Se suma a cada pieza según el tiempo que tarda en imprimirse.</div>`;
  $('chs').innerHTML='<h2>De qué se compone</h2><table>'+row('Electricidad ('+num('w')+' W × '+money(num('kw'))+'/kWh)',money(el)+'/h')+row('Depreciación de la impresora',money(we)+'/h')+row('Mantenimiento y repuestos',money(mt)+'/h')+row('Taller y costos fijos',money(wk)+'/h')+row('Total por hora',money(tot)+'/h','t')+'</table>'+
-  '<h2>Fijos por pieza</h2><table>'+row('Empaque',money(num('pk')))+row('Otros costos',money(num('ot')))+'</table>'+
+  '<h2>Fijos por pieza</h2><table>'+row('Empaque',money(num('pk')))+row('Otros costos',money(num('ot')))+'</table>'+(num('sh')?'<h2>Por pedido</h2><table>'+row('Envío estándar',money(num('sh')))+'</table>':'')+
   '<h2>Tu tiempo</h2><table>'+row('Tu tarifa por hora',money(num('rt')))+row('Ayuda pagada por hora',money(num('lw')))+'</table>';
 }
-function setSum(){$('cfgsum').innerHTML=`Se aplican siempre tus costos configurados: electricidad ${money(num('kw'))}/kWh con ${num('w')} W, desgaste ${money(hourWear())}/h, empaque ${money(num('pk'))}, tu tarifa ${money(num('rt'))}/h. <a href="#costos" style="color:var(--accent)">Cambiar</a>`;}
+function setSum(){$('cfgsum').innerHTML=`Se aplican siempre tus costos configurados: electricidad ${money(num('kw'))}/kWh con ${num('w')} W, desgaste ${money(hourWear())}/h, empaque ${money(num('pk'))}${num('sh')?`, envío estándar ${money(num('sh'))}/pedido`:''}, tu tarifa ${money(num('rt'))}/h. <a href="#costos" style="color:var(--accent)">Cambiar</a>`;}
+function shUI(){$('shr').hidden=!$('shon').checked;$('sl').placeholder=String(num('sh')||0);$('shh').textContent='Se reparte entre las '+qtyP()+' pieza'+(qtyP()>1?'s':'')+' del pedido. Vacío = tu envío estándar ('+money(num('sh'))+').'}
+$('shon').addEventListener('change',()=>{SHT=true;shUI();calc();saveDraft()});
 function calc(){
- sync();
+ sync();shUI();
  if(!num('g')&&!num('tH')&&!num('tM')){LAST=null;$('hero').innerHTML='<div class="k">Precio por pieza</div><div class="big">—</div><div class="sub">Ingresa el tiempo y los gramos de la impresión para calcular el precio.</div>';$('out').innerHTML='';$('pbp').textContent='—';setSum();return}const c=cost(),k=CH[$('ch').value],m=num('m')/100,ad=$('adon').checked;
  const FL=filList(),P=solve(c,k,m,ad),hero=$('hero');let out='';LAST=null;
  if(P===null||P<0){
@@ -529,7 +548,7 @@ function calc(){
    (FL.filter(f=>f.g>0).length>1?FL.filter(f=>f.g>0).map(f=>row('Filamento · '+esc(f.m?f.m.n:'Manual')+' ('+fmt(f.g/Math.max(1,num('n')))+' g)',money(-f.g/Math.max(1,num('n'))*f.kg/1000))).join(''):row('Filamento',money(-c.fil)))+row('Electricidad',money(-c.el))+row('Desgaste de la impresora',money(-c.wear))+(c.mt?row('Mantenimiento y repuestos',money(-c.mt)):'')+(c.wk?row('Taller y costos fijos',money(-c.wk)):'')+(c.ot?row('Otros costos por pieza',money(-c.ot)):'')+
    row(`Fallos (${num('f')}%)`,money(-c.fail))+row('Empaque',money(-c.pk))+(c.ex?row('Extras',money(-c.ex)):'')+
    (c.ds?row('Diseño (repartido)',money(-c.ds)):'')+(c.asm?row('Ensamble y postproceso',money(-c.asm)):'')+
-   (c.lab?row('Ayuda pagada',money(-c.lab)):'')+(num('sl')?row('Etiqueta de envío',money(-num('sl'))):'')+
+   (c.lab?row('Ayuda pagada',money(-c.lab)):'')+(shipC()?row('Envío'+(qtyP()>1?' ('+money(shipC())+' ÷ '+qtyP()+' piezas)':''),money(-shipPP())):'')+
    row('Ganancia neta',money(r.net),'t '+(r.net>=0?'pos':'neg'))+`</table>`+
    `<p class="note">Pieza: ${c.hp.toFixed(2)} h · ${c.gp.toFixed(1)} g. Costo de producción ${money(c.C)}.</p>`+
    (adAlt?`<p class="note">Con publicidad (${k.ad}%), a ${money(R)} te quedan ${money(adAlt.net)}.</p>`:'');
@@ -572,7 +591,7 @@ async function deduct(job){
  const need=jobNeed(job);
  for(const id in need){const m=S.mats.find(x=>x.id===id);
   if(!m)return 'Un material de este trabajo ya no está en el inventario.';
-  if(m.s<need[id])return `Stock insuficiente de ${m.n}: faltan ${fmt(need[id]-m.s)} g.`}
+  if(m.s<need[id])return `Stock insuficiente de ${m.n}: se necesitan ${fmt(need[id])} g y hay ${fmt(m.s)} g.`}
  for(const id in need){const m=S.mats.find(x=>x.id===id);await put('mats',{...m,s:r1(m.s-need[id])})}
  return null;
 }
@@ -583,7 +602,7 @@ $('sq').onclick=async()=>{
  const m=selMat(),n=Math.max(1,num('n')),pl=Math.max(1,num('pl'));
  const FL=filList().filter(f=>f.g>0||f===filList()[0]),fils=FL.filter(f=>f.g>0).map(f=>({mat:f.m?f.m.id:'',name:f.m?(f.m.b?f.m.b+' ':'')+f.m.n:'Manual',color:f.m?f.m.c:'#888888',g:r1(f.g*pl)}));
  const names=[...new Set(fils.map(f=>f.name))];
- const job={id:newId('j'),ts:new Date().toISOString(),client,fil:fils,contact:$('cc').value.trim(),name:$('jn').value.trim()||'Sin nombre',
+ const job={id:newId('j'),ts:new Date().toISOString(),client,fil:fils,ship:r1(shipC()),contact:$('cc').value.trim(),name:$('jn').value.trim()||'Sin nombre',
   mat:m?m.id:'',matName:fils.length>1?names.join(' + '):(m?(m.b?m.b+' ':'')+m.n:'Manual'),color:fils.length?fils[0].color:(m?m.c:'#888888'),g:num('g'),pieces:n,plates:pl,qty:n*pl,gt:r1(num('g')*pl),
   price:LAST.R,net:LAST.net,margin:LAST.margin,cost:LAST.cost,ch:LAST.ch,st:'cotizada',ded:false};
  if($('dd').checked){
@@ -720,15 +739,15 @@ $('jl').addEventListener('click',async e=>{
 /* ---------- Borrador del formulario (se guarda solo) ---------- */
 const DRAFT_IDS=['cn','cc','jn','tH','tM','g','n','pl','kg','f','ex','dh','dn','hm','lm','m','sb','sl','tp'];
 let draftT=0;
-function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>{try{const d={ch:$('ch').value,own:$('own').checked,adon:$('adon').checked,mat:SEL,fil:FIL};DRAFT_IDS.forEach(i=>d[i]=$(i).value);localStorage.setItem('ritual-calc',JSON.stringify(d))}catch(e){}},400)}
+function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>{try{const d={ch:$('ch').value,own:$('own').checked,adon:$('adon').checked,mat:SEL,fil:FIL,shon:$('shon').checked};DRAFT_IDS.forEach(i=>d[i]=$(i).value);localStorage.setItem('ritual-calc',JSON.stringify(d))}catch(e){}},400)}
 function loadDraft(){try{const d=JSON.parse(localStorage.getItem('ritual-calc')||'null');if(!d)return;
  if(CH[d.ch])$('ch').value=d.ch;$('own').checked=d.own!==false;$('adon').checked=!!d.adon;
- DRAFT_IDS.forEach(i=>{if(d[i]!=null)$(i).value=d[i]});if(d.mat!=null)SEL=d.mat;FIL=Array.isArray(d.fil)?d.fil.slice(0,MAXF).map(x=>({m:x.m,g:x.g})):[];
- if(+d.sb||+d.sl||+d.tp||d.adon)$('adv').open=true}catch(e){}}
+ DRAFT_IDS.forEach(i=>{if(d[i]!=null)$(i).value=d[i]});if(d.mat!=null)SEL=d.mat;if(d.shon!=null){$('shon').checked=!!d.shon;SHT=true}FIL=Array.isArray(d.fil)?d.fil.slice(0,MAXF).map(x=>({m:x.m,g:x.g})):[];
+ if(+d.sb||+d.tp||d.adon)$('adv').open=true}catch(e){}}
 $('v-cotizar').addEventListener('input',saveDraft);$('v-cotizar').addEventListener('change',saveDraft);
 function clearForm(){
  ['cn','cc','jn','tp','tH','tM','g','dh','hm','lm','sb','sl','ex'].forEach(i=>$(i).value='');
- $('n').value=1;$('pl').value=1;$('adon').checked=false;FIL=[];renderFx();
+ $('n').value=1;$('pl').value=1;$('adon').checked=false;SHT=false;$('shon').checked=$('shd').checked;FIL=[];renderFx();
  calc();saveDraft();window.scrollTo({top:0,behavior:'smooth'});
 }
 $('nq').onclick=()=>{clearForm();flash('Formulario limpio para una nueva cotización.');$('cn').focus()};
@@ -751,8 +770,8 @@ function hints(){
 }
 
 /* ---------- Configuración de costos ---------- */
-const CFG_IDS=['w','kw','pc','ph','mt','wk','ot','pk','rt','lw'];
-const cfgObj=()=>{const o={ch:{},nt:$('nt').checked};CFG_IDS.forEach(i=>o[i]=num(i));CK.forEach(k=>o.ch[k]={pct:CH[k].pct,fl:CH[k].fl,ad:CH[k].ad});return o};
+const CFG_IDS=['w','kw','pc','ph','mt','wk','ot','pk','sh','rt','lw'];
+const cfgObj=()=>{const o={ch:{},nt:$('nt').checked,shd:$('shd').checked};CFG_IDS.forEach(i=>o[i]=num(i));CK.forEach(k=>o.ch[k]={pct:CH[k].pct,fl:CH[k].fl,ad:CH[k].ad});return o};
 function renderCh(){
  const ae=document.activeElement;if($('chtb').contains(ae)&&ae.matches('input'))return;
  $('chtb').innerHTML='<div class="chr h"><span>Canal</span><span>Comisión (%)</span><span>Fija por pedido (US$)</span><span>Publicidad (%)</span></div>'+
@@ -765,6 +784,8 @@ function applyCfg(o){
  if(!o)return;S.cfgSet=true;
  CFG_IDS.forEach(i=>{if(o[i]!=null&&document.activeElement!==$(i))$(i).value=o[i]});
  if(o.nt!=null&&document.activeElement!==$('nt'))$('nt').checked=!!o.nt;
+ if(o.shd!=null&&document.activeElement!==$('shd'))$('shd').checked=!!o.shd;
+ if(!SHT&&o.shd!=null){$('shon').checked=!!o.shd;shUI()}
  if(o.ch)CK.forEach(k=>{if(o.ch[k])Object.assign(CH[k],{pct:+o.ch[k].pct||0,fl:+o.ch[k].fl||0,ad:+o.ch[k].ad||0})});
 }
 let cfgT=0;
@@ -778,6 +799,7 @@ document.querySelectorAll('#v-costos input').forEach(e=>{e.addEventListener('inp
 $('v-costos').addEventListener('change',e=>{
  const t=e.target,r=t.closest('.chr');
  if(r&&t.dataset.f){CH[r.dataset.k][t.dataset.f]=Math.max(0,parseFloat(t.value)||0)}
+ if(t.id==='shd'&&!SHT)$('shon').checked=t.checked;
  clearTimeout(cfgT);cfgT=setTimeout(()=>{saveCfg();calc();cfgHour()},0);
 });
 
