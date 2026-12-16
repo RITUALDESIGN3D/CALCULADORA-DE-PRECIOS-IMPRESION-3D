@@ -162,7 +162,8 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
 .cs{font-size:13px;color:var(--mute);padding-bottom:8px}.cs b{color:var(--text);font-family:var(--num)}
 .cj{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
 .cj .cm{color:var(--mute);font-size:12.5px}.cj b{font-family:var(--num)}.cj.x{opacity:.55}
-.ut{display:inline-flex;margin-left:8px;vertical-align:1px}
+.stat .sh2{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stat .ut{display:inline-flex;margin:0}
 .ut button{padding:1px 8px;background:none;border:1px solid var(--line);color:var(--mute);font:600 11px var(--disp);cursor:pointer;border-radius:0}
 .ut button+button{border-left:0}.ut button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .kb{position:relative;margin-left:auto}
@@ -671,7 +672,7 @@ function renderMats(){
  $('mfr').hidden=!S.mats.length;
  const val=S.mats.reduce((a,m)=>a+m.s/1000*m.k,0),low=S.mats.filter(m=>m.s<=0||(m.m>0&&m.s<=m.m)).length;
  const tg=S.mats.reduce((a,m)=>a+(+m.s||0),0);
- $('istats').innerHTML=`<div class="stat"><span>Materiales</span><b>${S.mats.length}</b></div><div class="stat"><span>Material total<span class="ut" role="group" aria-label="Unidad"><button type="button" data-u="g" aria-pressed="${UNIT==='g'}">g</button><button type="button" data-u="kg" aria-pressed="${UNIT==='kg'}">kg</button></span></span><b>${UNIT==='kg'?(tg/1000).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg':fmt(r1(tg))+' g'}</b></div><div class="stat"><span>Valor en stock</span><b>${money(val)}</b></div><div class="stat"><span>Con stock bajo</span><b class="${low?'neg':''}">${low}</b></div>`;
+ $('istats').innerHTML=`<div class="stat"><span>Materiales</span><b>${S.mats.length}</b></div><div class="stat"><span class="sh2">Material total<span class="ut" role="group" aria-label="Unidad"><button type="button" data-u="g" aria-pressed="${UNIT==='g'}">g</button><button type="button" data-u="kg" aria-pressed="${UNIT==='kg'}">kg</button></span></span><b>${UNIT==='kg'?(tg/1000).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg':fmt(r1(tg))+' g'}</b></div><div class="stat"><span>Valor en stock</span><b>${money(val)}</b></div><div class="stat"><span>Con stock bajo</span><b class="${low?'neg':''}">${low}</b></div>`;
  const loc=(S.mode==='db'&&S.loaded.mats)?S.local.filter(l=>!S.mats.some(m=>m.id===l.id)):[];
  $('imp').innerHTML=loc.length?`<div class="bar"><button class="b" id="impb" type="button">Importar ${loc.length} material(es) guardados en este navegador</button></div>`:'';
  if(S.mode==='db'&&!S.loaded.mats){$('ml').innerHTML='<p class="note">Cargando inventario…</p>';return}
