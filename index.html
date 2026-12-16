@@ -236,8 +236,8 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
   <div class="row">
    <label>Diseño (horas en total)<input id="dh" type="number" min="0" step="0.5" placeholder="0"></label>
    <label>Unidades para repartir el diseño<input id="dn" type="number" min="1" step="1" value="50"></label>
-   <label>Ensamble y postproceso (min por pieza)<input id="hm" type="number" min="0" step="1" placeholder="0"></label>
-   <label>Ayuda pagada (min por pieza)<input id="lm" type="number" min="0" step="1" placeholder="0"></label>
+   <label>Ensamble y postproceso (min en total)<input id="hm" type="number" min="0" step="1" placeholder="0"></label>
+   <label>Ayuda pagada (min en total)<input id="lm" type="number" min="0" step="1" placeholder="0"></label>
   </div>
   <label class="chk"><input id="own" type="checkbox" checked> Cobrar mi tiempo (diseño y ensamble) como costo</label>
   <div style="height:12px"></div>
@@ -292,12 +292,12 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
   <fieldset><legend>Taller y otros costos</legend>
    <div class="row">
     <label>Costos fijos del taller (US$/hora de impresión)<input id="wk" type="number" min="0" step="0.01" value="0"></label>
-    <label>Otros costos por pieza (US$)<input id="ot" type="number" min="0" step="0.05" value="0"></label>
+    <label>Otros costos por pedido (US$)<input id="ot" type="number" min="0" step="0.05" value="0"></label>
    </div>
   </fieldset>
   <fieldset><legend>Empaque</legend>
    <div class="row">
-    <label>Empaque por pieza (US$)<input id="pk" type="number" min="0" step="0.05" value="0.80"></label>
+    <label>Empaque por pedido (US$)<input id="pk" type="number" min="0" step="0.05" value="0.80"></label>
    </div>
   </fieldset>
   <fieldset><legend>Envío</legend>
@@ -514,10 +514,10 @@ $('gm').addEventListener('change',()=>{renderFx();gUI();calc();saveDraft()});
 $('n').addEventListener('input',gUI);$('pl').addEventListener('input',gUI);
 function cost(){
  const N=Math.max(1,num('n')),PL=Math.max(1,num('pl')),Q=N*PL,hp=num('tH')+num('tM')/60,gT=plateG()*PL;
- const fil=filList().reduce((a,f)=>a+f.g*PL*f.kg/1000,0),el=num('w')/1000*hp*num('kw'),wear=num('ph')?num('pc')/num('ph')*hp:0,mt=num('mt')*hp,wk=num('wk')*hp,ot=num('ot')*Q;
+ const fil=filList().reduce((a,f)=>a+f.g*PL*f.kg/1000,0),el=num('w')/1000*hp*num('kw'),wear=num('ph')?num('pc')/num('ph')*hp:0,mt=num('mt')*hp,wk=num('wk')*hp,ot=num('ot');
  const core=fil+el+wear+mt+wk,fm=1/(1-Math.min(num('f'),90)/100),fail=core*(fm-1);
- const own=$('own').checked,lab=num('lm')/60*num('lw')*Q,dsh=Math.min(1,Q/Math.max(1,num('dn')));
- const ds=own?num('dh')*num('rt')*dsh:0,asm=own?num('hm')/60*num('rt')*Q:0,pk=num('pk')*Q;
+ const own=$('own').checked,lab=num('lm')/60*num('lw'),dsh=Math.min(1,Q/Math.max(1,num('dn')));
+ const ds=own?num('dh')*num('rt')*dsh:0,asm=own?num('hm')/60*num('rt'):0,pk=num('pk');
  return{Q,PL,hp,gT,dsh,fil,el,wear,mt,wk,ot,fail,pk,ex:num('ex'),lab,ds,asm,C:core+fail+pk+num('ex')+ot+lab+ds+asm};
 }
 function solve(c,k,m,ad){
@@ -535,7 +535,7 @@ function cfgHour(){
  const el=num('w')/1000*num('kw'),we=hourWear(),mt=num('mt'),wk=num('wk'),tot=el+we+mt+wk;
  $('chero').innerHTML=`<div class="k">Costo por hora de impresión</div><div class="big">${money(tot)}</div>`;
  $('chs').innerHTML='<h2>De qué se compone</h2><table>'+row('Electricidad ('+num('w')+' W × '+money(num('kw'))+'/kWh)',money(el)+'/h')+row('Depreciación de la impresora',money(we)+'/h')+row('Mantenimiento y repuestos',money(mt)+'/h')+row('Taller y costos fijos',money(wk)+'/h')+row('Total por hora',money(tot)+'/h','t')+'</table>'+
-  '<h2>Fijos por pieza</h2><table>'+row('Empaque',money(num('pk')))+row('Otros costos',money(num('ot')))+'</table>'+(num('sh')?'<h2>Por pedido</h2><table>'+row('Envío estándar',money(num('sh')))+'</table>':'')+
+  '<h2>Fijos por pedido</h2><table>'+row('Empaque',money(num('pk')))+row('Otros costos',money(num('ot')))+'</table>'+(num('sh')?'<h2>Por pedido</h2><table>'+row('Envío estándar',money(num('sh')))+'</table>':'')+
   '<h2>Tu tiempo</h2><table>'+row('Tu tarifa por hora',money(num('rt')))+row('Ayuda pagada por hora',money(num('lw')))+'</table>';
 }
 function setSum(){return;$('cfgsum').innerHTML=`Se aplican siempre tus costos configurados: electricidad ${money(num('kw'))}/kWh con ${num('w')} W, desgaste ${money(hourWear())}/h, empaque ${money(num('pk'))}${num('sh')?`, envío estándar ${money(num('sh'))}/pedido`:''}, tu tarifa ${money(num('rt'))}/h. <a href="#costos" style="color:var(--accent)">Cambiar</a>`;}
@@ -550,7 +550,7 @@ function calc(){
   hero.innerHTML=`<div class="k">Total del trabajo</div><div class="big">—</div><div class="warn">Ese margen no se alcanza con estas comisiones. El máximo posible es ${pc(mx)}. Baja el margen o los costos.</div>`;
  }else{
   const U=Math.ceil(P/c.Q*20-1e-9)/20,R=Math.round(U*c.Q*100)/100,r=net(c,k,R,ad),T=r.T;
-  const Q=c.Q,hh=num('hm')/60*Q+num('dh')*c.dsh,hr=hh?(r.net+c.ds+c.asm)/hh:0,ph=c.hp?r.net/c.hp:0;
+  const Q=c.Q,hh=num('hm')/60+num('dh')*c.dsh,hr=hh?(r.net+c.ds+c.asm)/hh:0,ph=c.hp?r.net/c.hp:0;
   LAST={R,Q,U,net:r.net,margin:T?r.net/T:0,cost:c.C,hp:c.hp,ch:k.name};
   hero.innerHTML=`<div class="k">Total del trabajo · ${esc(k.name)}</div><div class="big">${money(R)}</div>
   <div class="sub">${Q>1?`<b>${money(U)}</b> por pieza × ${Q} piezas<br>`:''}Ganancia <b>${money(r.net)}</b> (${pc(r.net/T)})</div>`;
@@ -569,7 +569,7 @@ function calc(){
    (adAlt?`<p class="note">Con publicidad (${k.ad}%), a ${money(R)} te quedan ${money(adAlt.net)}.</p>`:'');
  }
  const tp=num('tp');
- if(tp>0){const r=net(c,k,tp,ad),th=num('hm')/60*c.Q+num('dh')*c.dsh;
+ if(tp>0){const r=net(c,k,tp,ad),th=num('hm')/60+num('dh')*c.dsh;
   out+=`<h2>Con tu precio de ${money(tp)}</h2><table>`+row('Comisiones',money(-r.fees),'neg')+row('Ganancia neta',money(r.net),'t '+(r.net>=0?'pos':'neg'))+row('Margen',pc(r.net/r.T))+(th?row('Por hora de tu trabajo',money((r.net+c.ds+c.asm)/th)):'')+`</table>`}
  out+=`<h2>El mismo margen en cada canal</h2><table>`+CK.map(id=>{const p=solve(c,CH[id],m,false);return row(CH[id].name,p===null?'no alcanzable':money(p)+(c.Q>1?' · '+money(p/c.Q)+' c/u':''))}).join('')+`</table>`;
  {const pl=Math.max(1,num('pl')),need={};filList().forEach(f=>{if(f.m)need[f.m.id]=(need[f.m.id]||0)+f.g*pl});
