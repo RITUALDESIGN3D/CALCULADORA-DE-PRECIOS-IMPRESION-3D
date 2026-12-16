@@ -634,7 +634,7 @@ function renderJobs(){
   return `<div class="jr${j.st==='anulada'?' x':''}" data-id="${esc(j.id)}">
    ${spool(j.color,30)}
    <div><div class="t">${esc(j.client||j.name)}</div><div class="m">${j.client?esc(j.name)+' · ':''}${j.contact?esc(j.contact)+' · ':''}${esc(ds)} · ${esc(j.matName)} · ${j.qty} pzs · ${fmt(j.gt)} g · ${esc(j.ch)}</div></div>
-   <div class="r">${money(j.price)} c/u · neto ${money(j.net*j.qty)}<br><span class="bd${j.st==='impresa'?' ok':''}">${ST[j.st]||j.st}</span> <span class="bd">${j.ded?'Material descontado':'Sin descontar'}</span>${j.st==='anulada'?'':` <span class="bd${j.pay?' ok':''}">${PAY[j.pay]||'Pago sin definir'}</span> <span class="bd${j.inv?' ok':''}">${j.inv?'Facturado':'Sin factura'}</span>`}</div>
+   <div class="r">${money(j.price)} c/u · neto ${money(j.net*j.qty)}<br><span class="bd${j.st==='impresa'?' ok':''}">${ST[j.st]||j.st}</span> <span class="bd">${j.ded?'−'+fmt(j.gt)+' g del inventario':'Sin descontar'}</span>${j.st==='anulada'?'':` <span class="bd${j.pay?' ok':''}">${PAY[j.pay]||'Pago sin definir'}</span> <span class="bd${j.inv?' ok':''}">${j.inv?'Facturado':'Sin factura'}</span>`}</div>
    <div class="ac">${pg}${ac}</div></div>`}).join(''):(q||hs?'<p class="note">Ningún trabajo coincide con la búsqueda.</p>':'<p class="note">Aún no hay cotizaciones. Guarda la primera desde Cotizar y aparecerá aquí.</p>');
 }
 $('jl').addEventListener('change',async e=>{
