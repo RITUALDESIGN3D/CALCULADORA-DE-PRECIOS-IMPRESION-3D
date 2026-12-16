@@ -138,7 +138,19 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
  #pbar span{display:block;font-size:12px;color:var(--mute)}#pbar b{font:700 26px var(--num)}
  body.vc #toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 }
-.jr .ac{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.jr .ac{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.jr .pg{display:flex;gap:14px;align-items:center;flex-wrap:wrap;width:100%;padding-top:8px;border-top:1px solid var(--line);margin-top:2px}
+.jr .pg label{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin:0;width:auto}.jr .pg label>input{width:18px;flex:none}
+.jr .pg select{width:auto;min-width:190px;font:500 13.5px var(--disp);padding:5px 4px}
+.jr .pg .fc{cursor:pointer;color:var(--text)}.jr .pg .fc input{width:18px;height:18px;accent-color:var(--accent);margin:0;cursor:pointer}
+.kb{position:relative;margin-left:auto}
+.kb>button{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;background:none;border:1px solid var(--line);color:var(--text);cursor:pointer;border-radius:0}
+.kb>button:hover,.kb>button[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.kb svg{width:18px;height:18px;fill:currentColor}
+.kmenu{position:absolute;right:0;top:100%;margin-top:4px;min-width:190px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);z-index:20;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.kmenu[hidden]{display:none}
+.kmenu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:11px 14px;font:inherit;cursor:pointer;border-radius:0}
+.kmenu button:hover{background:var(--accent);color:#fff}
 .jr.x .t{text-decoration:line-through;color:var(--mute)}
 @media(max-width:520px){.jr{grid-template-columns:auto 1fr}.jr .r{grid-column:1/-1;text-align:left}}
 </style>
@@ -606,6 +618,7 @@ function armed(btn,label,fn){
 
 /* ---------- Historial ---------- */
 const ST={cotizada:'Cotizada',impresa:'Impresa',anulada:'Anulada'};
+const PAY={transfer:'Transferencia',cash:'Efectivo'};
 function renderJobs(){
  if(S.mode==='db'&&!S.loaded.jobs){$('jl').innerHTML='<p class="note">Cargando historial…</p>';return}
  const act=S.jobs.filter(j=>j.st!=='anulada');
@@ -616,15 +629,26 @@ function renderJobs(){
  const list=S.jobs.filter(j=>(!hs||j.st===hs)&&(!q||((j.client||'')+' '+j.name+' '+(j.contact||'')).toLowerCase().includes(q))).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
  $('jl').innerHTML=list.length?list.map(j=>{
   const d=new Date(j.ts),ds=isNaN(d)?'':d.toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'});
-  const ac=j.st==='cotizada'?`<button class="b p" type="button" data-act="print">Marcar impresa</button><button class="b" type="button" data-act="void">Anular${j.ded?' y devolver material':''}</button>`:`<button class="b" type="button" data-act="rm">Eliminar registro</button>`;
+  const ac=j.st==='cotizada'?`<button class="b p" type="button" data-act="print">Marcar impresa</button><button class="b" type="button" data-act="void">Anular${j.ded?' y devolver material':''}</button>`:`<div class="kb"><button type="button" data-act="menu" aria-haspopup="true" aria-expanded="false" aria-label="Más opciones" title="Más opciones"><svg viewBox="0 0 24 24"><rect x="10" y="3" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/><rect x="10" y="17" width="4" height="4"/></svg></button><div class="kmenu" hidden><button type="button" data-act="rm">Eliminar registro</button></div></div>`;
+  const pg=j.st==='anulada'?'':`<div class="pg"><label>Método de pago<select data-pf="pay"><option value="">Sin definir</option><option value="transfer"${j.pay==='transfer'?' selected':''}>Transferencia bancaria</option><option value="cash"${j.pay==='cash'?' selected':''}>Efectivo</option></select></label><label class="fc"><input type="checkbox" data-pf="inv"${j.inv?' checked':''}> Facturado</label></div>`;
   return `<div class="jr${j.st==='anulada'?' x':''}" data-id="${esc(j.id)}">
    ${spool(j.color,30)}
    <div><div class="t">${esc(j.client||j.name)}</div><div class="m">${j.client?esc(j.name)+' · ':''}${j.contact?esc(j.contact)+' · ':''}${esc(ds)} · ${esc(j.matName)} · ${j.qty} pzs · ${fmt(j.gt)} g · ${esc(j.ch)}</div></div>
-   <div class="r">${money(j.price)} c/u · neto ${money(j.net*j.qty)}<br><span class="bd${j.st==='impresa'?' ok':''}">${ST[j.st]||j.st}</span> <span class="bd">${j.ded?'Material descontado':'Sin descontar'}</span></div>
-   <div class="ac">${ac}</div></div>`}).join(''):(q||hs?'<p class="note">Ningún trabajo coincide con la búsqueda.</p>':'<p class="note">Aún no hay cotizaciones. Guarda la primera desde Cotizar y aparecerá aquí.</p>');
+   <div class="r">${money(j.price)} c/u · neto ${money(j.net*j.qty)}<br><span class="bd${j.st==='impresa'?' ok':''}">${ST[j.st]||j.st}</span> <span class="bd">${j.ded?'Material descontado':'Sin descontar'}</span>${j.st==='anulada'?'':` <span class="bd${j.pay?' ok':''}">${PAY[j.pay]||'Pago sin definir'}</span> <span class="bd${j.inv?' ok':''}">${j.inv?'Facturado':'Sin factura'}</span>`}</div>
+   <div class="ac">${pg}${ac}</div></div>`}).join(''):(q||hs?'<p class="note">Ningún trabajo coincide con la búsqueda.</p>':'<p class="note">Aún no hay cotizaciones. Guarda la primera desde Cotizar y aparecerá aquí.</p>');
 }
+$('jl').addEventListener('change',async e=>{
+ const f=e.target.closest('[data-pf]');if(!f)return;
+ const j=S.jobs.find(x=>x.id===f.closest('[data-id]').dataset.id);if(!j)return;
+ const jj={...j};if(f.dataset.pf==='pay')jj.pay=f.value;else jj.inv=f.checked;
+ await put('jobs',jj);flash(f.dataset.pf==='pay'?(jj.pay?'Pago registrado: '+PAY[jj.pay]+'.':'Método de pago quitado.'):(jj.inv?'Marcado como facturado.':'Marcado sin factura.'));
+});
+const closeK=()=>document.querySelectorAll('.kmenu:not([hidden])').forEach(m=>{m.hidden=true;m.previousElementSibling.setAttribute('aria-expanded','false')});
+document.addEventListener('click',e=>{if(!e.target.closest('.kb'))closeK()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeK()});
 $('jl').addEventListener('click',async e=>{
  const b=e.target.closest('button[data-act]');if(!b)return;
+ if(b.dataset.act==='menu'){const m=b.nextElementSibling,o=m.hidden;closeK();m.hidden=!o;b.setAttribute('aria-expanded',String(o));return}
  const j=S.jobs.find(x=>x.id===b.closest('[data-id]').dataset.id);if(!j)return;
  if(b.dataset.act==='print'){
   let jj={...j};
