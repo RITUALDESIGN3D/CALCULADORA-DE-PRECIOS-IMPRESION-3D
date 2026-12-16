@@ -229,7 +229,7 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
    <div id="fxl"></div>
    <div id="fxs" class="fxs" hidden></div>
    <button type="button" class="fxp" id="fxa"><b aria-hidden="true">+</b><span>Agregar filamento</span></button>
-   <small style="display:block;color:var(--mute);margin-top:4px">Hasta 4 filamentos por trabajo. Los gramos totales de arriba son de todos los colores: el primer filamento usa lo que no asignes a los demás.</small>
+   <small style="display:block;color:var(--mute);margin-top:4px">Hasta 4 filamentos por trabajo. El peso total del trabajo sale de arriba (gramos × piezas × placas). Escribe aquí cuántos gramos en total usa cada filamento adicional: se restan del total y el primero usa el resto.</small>
   </div>
   <p class="note" id="cfgsum" style="margin:0 0 12px"></p>
  </fieldset>
@@ -471,22 +471,22 @@ const plateG=()=>num('g')*gK();
 function gUI(){
  const pz=$('gm').value==='pieza',N=Math.max(1,num('n')),pl=Math.max(1,num('pl')),pg=plateG();
  $('gl').textContent=pz?'Gramos de una pieza (todos los colores)':'Gramos totales de la placa';
- document.querySelectorAll('#fxl .fxg>span').forEach(e=>e.textContent=pz?'g/pieza':'g');
+ document.querySelectorAll('#fxl .fxg>span').forEach(e=>e.textContent='g en total');
  $('gsum').innerHTML=pg?`= <b>${fmt(r1(pg/N))} g</b> por pieza · <b>${fmt(r1(pg))} g</b> por placa (${N} pieza${N>1?'s':''}) · <b>${fmt(r1(pg*pl))} g</b> en total${pl>1?' ('+pl+' placas)':''}`:'';
 }
 function filList(){
- const tot=plateG(),K=gK(),ex=FIL.map(f=>{const m=S.mats.find(x=>x.id===f.m)||null;return{m,g:Math.max(0,+f.g||0)*K,kg:m?+m.k:0}});
+ const tot=plateG(),PL=Math.max(1,num('pl')),ex=FIL.map(f=>{const m=S.mats.find(x=>x.id===f.m)||null;return{m,g:Math.max(0,+f.g||0)/PL,kg:m?+m.k:0}});
  const used=ex.reduce((a,f)=>a+f.g,0);
- return[{m:selMat()||null,g:Math.max(0,r1(tot-used)),kg:num('kg')},...ex];
+ return[{m:selMat()||null,g:Math.max(0,tot-used),kg:num('kg')},...ex];
 }
 function fxSum(){
  gUI();const e=$('fxs');e.hidden=!FIL.length;if(!FIL.length)return;
- const L=filList(),tot=plateG(),used=r1(L.slice(1).reduce((a,f)=>a+f.g,0));
- e.innerHTML='<h3>Reparto del filamento (por placa)</h3>'+L.map((f,i)=>`<div class="fr">${spool(f.m?f.m.c:'#888888',16)}<span>${esc(f.m?f.m.n:'Manual')}${i===0?' <small>(resto de la placa)</small>':''}</span><b>${fmt(f.g)} g</b><i>${tot?pc(f.g/tot):''}</i></div>`).join('')+
-  (()=>{const pl=Math.max(1,num('pl')),nd={};L.forEach(f=>{if(f.m)nd[f.m.id]=(nd[f.m.id]||0)+f.g*pl});
-   return '<h3 style="margin-top:10px">Se descuenta del inventario'+(pl>1?' ('+pl+' placas)':'')+'</h3>'+Object.keys(nd).map(id=>{const m=S.mats.find(x=>x.id===id),n=r1(nd[id]),ok=m.s>=n;
+ const PL=Math.max(1,num('pl')),L=filList(),T=r1(plateG()*PL),used=r1(L.slice(1).reduce((a,f)=>a+f.g*PL,0));
+ e.innerHTML='<h3>Reparto del filamento (total del trabajo: '+fmt(T)+' g)</h3>'+L.map((f,i)=>{const g=r1(f.g*PL);return `<div class="fr">${spool(f.m?f.m.c:'#888888',16)}<span>${esc(f.m?f.m.n:'Manual')}${i===0?' <small>(total − los demás)</small>':''}</span><b>${fmt(g)} g</b><i>${T?pc(g/T):''}</i></div>`}).join('')+
+  (()=>{const nd={};L.forEach(f=>{if(f.m)nd[f.m.id]=(nd[f.m.id]||0)+f.g*PL});
+   return '<h3 style="margin-top:10px">Se descuenta del inventario</h3>'+Object.keys(nd).map(id=>{const m=S.mats.find(x=>x.id===id),n=r1(nd[id]),ok=m.s>=n;
     return `<div class="fr${ok?'':' neg'}">${spool(m.c,16)}<span>${esc(m.n)} · stock ${fmt(m.s)} g${ok?'':' · no alcanza'}</span><b>${fmt(n)} g</b><i></i></div>`}).join('')})()+
-  (used>tot?`<div class="neg" style="margin-top:6px">Los filamentos adicionales suman ${fmt(used)} g y la placa tiene ${fmt(tot)} g. Sube los gramos totales.</div>`:'');
+  (used>T?`<div class="neg" style="margin-top:6px">Los filamentos adicionales suman ${fmt(used)} g y el total del trabajo es ${fmt(T)} g. Revisa los gramos.</div>`:'');
 }
 function renderFx(){
  if(S.mats.length)FIL.forEach(f=>{if(!S.mats.some(x=>x.id===f.m))f.m=S.mats[0].id});
