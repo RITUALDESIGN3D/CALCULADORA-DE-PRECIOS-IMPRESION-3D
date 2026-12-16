@@ -958,6 +958,7 @@ function auErr(e){const m=(e&&e.message)||'';
  if(/already registered|already been registered/i.test(m))return 'Ese correo ya tiene una cuenta. Entra o recupera tu contraseña.';
  if(/not confirmed/i.test(m))return 'Confirma tu correo antes de entrar: revisa tu bandeja de entrada.';
  if(/at least|weak|short/i.test(m))return 'La contraseña es demasiado débil. Usa al menos 8 caracteres.';
+ if(/email rate limit|over_email/i.test(m+' '+(e&&e.code||'')))return 'Se alcanzó el límite de correos de confirmación por hora. Espera una hora o pide al administrador que active el envío de correos propio.';
  if(/rate limit|too many/i.test(m))return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
  if(/fetch|network/i.test(m))return 'No hay conexión con el servicio. Revisa tu internet.';
  return 'No se pudo completar la acción. '+m;
