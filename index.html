@@ -143,7 +143,7 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
 .jr .pg label{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin:0;width:auto}.jr .pg label>input{width:18px;flex:none}
 .jr .pg select{width:auto;min-width:190px;font:500 13.5px var(--disp);padding:5px 4px}
 .jr .pg .fc{cursor:pointer;color:var(--text)}.jr .pg .fc input{width:18px;height:18px;accent-color:var(--accent);margin:0;cursor:pointer}
-.fxr{display:grid;grid-template-columns:auto auto 1fr 120px auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.fxr{display:grid;grid-template-columns:auto 1fr 130px auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .fxn{width:22px;height:22px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;font:700 12px var(--num)}
 .fxg{display:flex;align-items:center;gap:6px;color:var(--mute)}.fxg input{text-align:right}
 .fxx{width:34px;height:34px;padding:0;background:none;border:1px solid var(--line);color:var(--mute);font:400 20px/1 var(--disp);cursor:pointer;border-radius:0}.fxx:hover{border-color:var(--accent);color:var(--accent)}
@@ -155,7 +155,8 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
 .fxs .fr{display:grid;grid-template-columns:auto 1fr auto 44px;gap:10px;align-items:center;padding:3px 0}
 .fxs .fr b{font-family:var(--num)}.fxs .fr i{font-style:normal;color:var(--mute);text-align:right;font-family:var(--num)}
 .fxs h3{margin:0 0 4px;font:700 12px var(--disp);text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
-@media(max-width:560px){.fxr{grid-template-columns:auto auto 1fr auto}.fxg{grid-column:2/4}.fxr select{grid-column:3}}
+@media(max-width:560px){.fxr{grid-template-columns:auto 1fr auto}.fxg{grid-column:2/4}}
+.fxd .ml{min-width:min(300px,86vw)}
 .cd{display:inline-block;font:700 12px var(--num);color:var(--accent);border:1px solid var(--accent);padding:1px 6px;margin-right:8px;letter-spacing:.04em;vertical-align:1px}
 .kb{position:relative;margin-left:auto}
 .kb>button{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;background:none;border:1px solid var(--line);color:var(--text);cursor:pointer;border-radius:0}
@@ -208,7 +209,7 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
  </fieldset>
  <fieldset><legend>Impresión</legend>
   <div class="row">
-   <label>Horas<input id="tH" type="number" min="0" step="1" placeholder="0"></label>
+   <label>Tiempo total (horas)<input id="tH" type="number" min="0" step="1" placeholder="0"></label>
    <label>Minutos<input id="tM" type="number" min="0" max="59" step="1" placeholder="0"></label>
    <label><span id="gl">Gramos totales de la placa</span><input id="g" type="number" min="0" step="0.1" placeholder="0"></label>
    <label>Piezas en la placa<input id="n" type="number" min="1" step="1" value="4"></label>
@@ -244,7 +245,7 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
  <fieldset><legend>Venta</legend>
   <div class="row">
    <label>¿Dónde se generó la venta?<select id="ch"></select></label>
-   <label>Margen objetivo (%)<input id="m" type="number" min="0" max="95" step="1" value="40"></label>
+   <label>Ganancia deseada (%)<input id="m" type="number" min="0" max="95" step="1" value="40"></label>
   </div>
   <label class="chk"><input id="shon" type="checkbox"> Incluir costo de envío en esta cotización</label>
   <div class="row" id="shr" hidden>
@@ -485,11 +486,15 @@ function fxSum(){
 function renderFx(){
  if(S.mats.length)FIL.forEach(f=>{if(!S.mats.some(x=>x.id===f.m))f.m=S.mats[0].id});
  $('fxa').hidden=FIL.length>=MAXF;
- if($('fxl').contains(document.activeElement)){fxSum();return}
- const opts=sel=>S.mats.map(m=>`<option value="${esc(m.id)}"${m.id===sel?' selected':''}>${esc(m.n)} · $${(+m.k).toFixed(2)}/kg</option>`).join('');
- $('fxl').innerHTML=FIL.map((f,i)=>{const m=S.mats.find(x=>x.id===f.m);return `<div class="fxr" data-i="${i}"><span class="fxn">${i+2}</span>${spool(m?m.c:'#888888',26)}<select data-fx="m" aria-label="Material del filamento ${i+2}">${opts(f.m)}</select><span class="fxg"><input type="number" min="0" step="0.1" placeholder="0" value="${esc(f.g)}" data-fx="g" aria-label="Gramos del filamento ${i+2}"><span>g</span></span><button type="button" class="fxx" data-fx="x" aria-label="Quitar filamento ${i+2}" title="Quitar">×</button></div>`}).join('');
+ if(document.activeElement&&document.activeElement.matches&&document.activeElement.matches('#fxl input')){fxSum();return}
+ $('fxl').innerHTML=FIL.map((f,i)=>{const m=S.mats.find(x=>x.id===f.m);
+  const mo=S.mats.map(x=>`<button type="button" class="mo" role="option" data-fx="pick" data-id="${esc(x.id)}" aria-selected="${x.id===f.m}">${spool(x.c,28)}<span><b>${esc(x.n)}</b><span>${x.b?esc(x.b)+' · ':''}${esc(x.t)} · $${(+x.k).toFixed(2)}/kg · ${fmt(x.s)} g en stock</span></span></button>`).join('');
+  return `<div class="fxr" data-i="${i}"><span class="fxn">${i+2}</span><div class="dd fxd"><button type="button" class="mb" data-fx="open" aria-haspopup="listbox" aria-expanded="false" aria-label="Material del filamento ${i+2}">${m?spool(m.c,26)+'<span>'+esc(m.n)+' · $'+(+m.k).toFixed(2)+'/kg</span>':'<span>Sin materiales</span>'}</button><div class="ml" role="listbox" hidden>${mo}</div></div><span class="fxg"><input type="number" min="0" step="0.1" placeholder="0" value="${esc(f.g)}" data-fx="g" aria-label="Gramos del filamento ${i+2}"><span>g en total</span></span><button type="button" class="fxx" data-fx="x" aria-label="Quitar filamento ${i+2}" title="Quitar">×</button></div>`}).join('');
  fxSum();
 }
+const closeFx=()=>document.querySelectorAll('#fxl .ml:not([hidden])').forEach(l=>{l.hidden=true;l.previousElementSibling.setAttribute('aria-expanded','false')});
+document.addEventListener('click',e=>{if(!e.target.closest('.fxd'))closeFx()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFx()});
 $('fxa').onclick=()=>{
  if(!S.mats.length){flash('Agrega materiales en Inventario para usar varios filamentos.',1);return}
  if(FIL.length>=MAXF)return;
@@ -498,13 +503,17 @@ $('fxa').onclick=()=>{
  const i=$('fxl').querySelector('.fxr:last-child input');if(i)i.focus();
 };
 $('fxl').addEventListener('input',e=>{const t=e.target.closest('[data-fx="g"]');if(!t)return;FIL[+t.closest('[data-i]').dataset.i].g=t.value;fxSum();calc()});
-$('fxl').addEventListener('change',e=>{const t=e.target.closest('[data-fx="m"]');if(!t)return;FIL[+t.closest('[data-i]').dataset.i].m=t.value;renderFx();calc();saveDraft()});
-$('fxl').addEventListener('click',e=>{const t=e.target.closest('[data-fx="x"]');if(!t)return;FIL.splice(+t.closest('[data-i]').dataset.i,1);renderFx();calc();saveDraft()});
+$('fxl').addEventListener('click',e=>{
+ const t=e.target.closest('[data-fx]');if(!t)return;const row=t.closest('[data-i]'),i=+row.dataset.i;
+ if(t.dataset.fx==='open'){const l=t.nextElementSibling,o=l.hidden;closeFx();l.hidden=!o;t.setAttribute('aria-expanded',String(o));return}
+ if(t.dataset.fx==='pick'){FIL[i].m=t.dataset.id;closeFx();renderFx();calc();saveDraft();return}
+ if(t.dataset.fx==='x'){FIL.splice(i,1);renderFx();calc();saveDraft()}
+});
 $('g').addEventListener('input',()=>{fxSum();gUI()});
 $('gm').addEventListener('change',()=>{renderFx();gUI();calc();saveDraft()});
 $('n').addEventListener('input',gUI);$('pl').addEventListener('input',gUI);
 function cost(){
- const N=Math.max(1,num('n')),PL=Math.max(1,num('pl')),Q=N*PL,hp=(num('tH')+num('tM')/60)*PL,gT=plateG()*PL;
+ const N=Math.max(1,num('n')),PL=Math.max(1,num('pl')),Q=N*PL,hp=num('tH')+num('tM')/60,gT=plateG()*PL;
  const fil=filList().reduce((a,f)=>a+f.g*PL*f.kg/1000,0),el=num('w')/1000*hp*num('kw'),wear=num('ph')?num('pc')/num('ph')*hp:0,mt=num('mt')*hp,wk=num('wk')*hp,ot=num('ot')*Q;
  const core=fil+el+wear+mt+wk,fm=1/(1-Math.min(num('f'),90)/100),fail=core*(fm-1);
  const own=$('own').checked,lab=num('lm')/60*num('lw')*Q,dsh=Math.min(1,Q/Math.max(1,num('dn')));
@@ -540,22 +549,23 @@ function calc(){
   const mx=Math.max(0,1-(k.pct+(ad?k.ad:0))/100);
   hero.innerHTML=`<div class="k">Total del trabajo</div><div class="big">—</div><div class="warn">Ese margen no se alcanza con estas comisiones. El máximo posible es ${pc(mx)}. Baja el margen o los costos.</div>`;
  }else{
-  const R=Math.ceil(P+0.05)-0.05,r=net(c,k,R,ad),T=r.T;
+  const U=Math.ceil(P/c.Q*20-1e-9)/20,R=Math.round(U*c.Q*100)/100,r=net(c,k,R,ad),T=r.T;
   const Q=c.Q,hh=num('hm')/60*Q+num('dh')*c.dsh,hr=hh?(r.net+c.ds+c.asm)/hh:0,ph=c.hp?r.net/c.hp:0;
-  LAST={R,Q,net:r.net,margin:T?r.net/T:0,cost:c.C,hp:c.hp,ch:k.name};
-  hero.innerHTML=`<div class="k">Total del trabajo en ${esc(k.name)}</div><div class="big">${money(R)}</div>
-  <div class="sub">${Q>1?`<b>${money(R/Q)}</b> por pieza · ${Q} piezas<br>`:''}Te quedan <b>${money(r.net)}</b> (${pc(r.net/T)}). Precio exacto para ${pc(m)}: ${money(P)}.<br>
-  Ganas <b>${money(ph)}</b> por hora de impresora${hh?` y <b>${money(hr)}</b> por hora de tu trabajo (tarifa + ganancia)`:''}.</div>`;
+  LAST={R,Q,U,net:r.net,margin:T?r.net/T:0,cost:c.C,hp:c.hp,ch:k.name};
+  hero.innerHTML=`<div class="k">Total del trabajo · ${esc(k.name)}</div><div class="big">${money(R)}</div>
+  <div class="sub">${Q>1?`<b>${money(U)}</b> por pieza × ${Q} piezas<br>`:''}Ganancia <b>${money(r.net)}</b> (${pc(r.net/T)})</div>`;
   const adAlt=!ad&&k.ad>0?net(c,k,R,true):null;
   out+=`<h2>Dónde se va el dinero</h2><table>`+
    row('Venta (precio + envío cobrado)',money(T))+
-   row('Comisiones del canal',money(-r.fees),'neg')+
-   (FL.filter(f=>f.g>0).length>1?FL.filter(f=>f.g>0).map(f=>row('Filamento · '+esc(f.m?f.m.n:'Manual')+' ('+fmt(r1(f.g*c.PL))+' g)',money(-f.g*c.PL*f.kg/1000))).join(''):row('Filamento',money(-c.fil)))+row('Electricidad',money(-c.el))+row('Desgaste de la impresora',money(-c.wear))+(c.mt?row('Mantenimiento y repuestos',money(-c.mt)):'')+(c.wk?row('Taller y costos fijos',money(-c.wk)):'')+(c.ot?row('Otros costos',money(-c.ot)):'')+
-   row(`Fallos (${num('f')}%)`,money(-c.fail))+row('Empaque',money(-c.pk))+(c.ex?row('Extras',money(-c.ex)):'')+
-   (c.ds?row('Diseño (repartido)',money(-c.ds)):'')+(c.asm?row('Ensamble y postproceso',money(-c.asm)):'')+
-   (c.lab?row('Ayuda pagada',money(-c.lab)):'')+(shipC()?row('Envío',money(-shipC())):'')+
+   (r.fees?row('Comisiones del canal',money(-r.fees),'neg'):'')+
+   (FL.filter(f=>f.g>0).length>1?FL.filter(f=>f.g>0).map(f=>row('Material · '+esc(f.m?f.m.n:'Manual')+' ('+fmt(r1(f.g*c.PL))+' g)',money(-f.g*c.PL*f.kg/1000))).join(''):row('Material ('+fmt(r1(c.gT))+' g)',money(-c.fil)))+
+   row('Impresora y electricidad ('+fmt(r1(c.hp))+' h)',money(-(c.el+c.wear+c.mt+c.wk)))+
+   (c.fail?row(`Fallos (${num('f')}%)`,money(-c.fail)):'')+
+   row('Empaque y extras',money(-(c.pk+c.ex+c.ot)))+
+   ((c.ds+c.asm+c.lab)?row('Diseño y ensamble',money(-(c.ds+c.asm+c.lab))):'')+
+   (shipC()?row('Envío',money(-shipC())):'')+
    row('Ganancia neta',money(r.net),'t '+(r.net>=0?'pos':'neg'))+`</table>`+
-   `<p class="note">Trabajo: ${c.hp.toFixed(2)} h · ${fmt(r1(c.gT))} g · ${Q} pieza${Q>1?'s':''}. Costo de producción ${money(c.C)}.</p>`+
+   `<p class="note">Costo total ${money(c.C)}${Q>1?' · '+money(c.C/Q)+' por pieza':''}${ph?' · ganas '+money(ph)+' por hora de impresión':''}</p>`+
    (adAlt?`<p class="note">Con publicidad (${k.ad}%), a ${money(R)} te quedan ${money(adAlt.net)}.</p>`:'');
  }
  const tp=num('tp');
@@ -609,7 +619,7 @@ $('sq').onclick=async()=>{
  const names=[...new Set(fils.map(f=>f.name))];
  const job={id:newId('j'),ts:new Date().toISOString(),client,fil:fils,ship:r1(shipC()),contact:$('cc').value.trim(),name:$('jn').value.trim()||'Sin nombre',
   mat:m?m.id:'',matName:fils.length>1?names.join(' + '):(m?(m.b?m.b+' ':'')+m.n:'Manual'),color:fils.length?fils[0].color:(m?m.c:'#888888'),g:r1(plateG()),pieces:n,plates:pl,qty:n*pl,gt:r1(plateG()*pl),
-  code:freeCode(),total:r1(LAST.R*100)/100,price:LAST.R/LAST.Q,net:LAST.net/LAST.Q,margin:LAST.margin,cost:LAST.cost/LAST.Q,ch:LAST.ch,st:'cotizada',ded:false};
+  code:freeCode(),total:r1(LAST.R*100)/100,price:LAST.U,net:LAST.net/LAST.Q,margin:LAST.margin,cost:LAST.cost/LAST.Q,ch:LAST.ch,st:'cotizada',ded:false};
  if($('dd').checked){
   if(!m){flash('Elige un material del inventario para descontar, o desmarca la casilla.',1);return}
   const e=await deduct(job);if(e){flash(e,1);return}
