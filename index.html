@@ -158,6 +158,13 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
 @media(max-width:560px){.fxr{grid-template-columns:auto 1fr auto}.fxg{grid-column:2/4}}
 .fxd .ml{min-width:min(300px,86vw)}
 .cd{display:inline-block;font:700 12px var(--num);color:var(--accent);border:1px solid var(--accent);padding:1px 6px;margin-right:8px;letter-spacing:.04em;vertical-align:1px}
+.av{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;font:700 16px var(--disp);text-transform:uppercase}
+.cs{font-size:13px;color:var(--mute);padding-bottom:8px}.cs b{color:var(--text);font-family:var(--num)}
+.cj{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.cj .cm{color:var(--mute);font-size:12.5px}.cj b{font-family:var(--num)}.cj.x{opacity:.55}
+.ut{display:inline-flex;margin-left:8px;vertical-align:1px}
+.ut button{padding:1px 8px;background:none;border:1px solid var(--line);color:var(--mute);font:600 11px var(--disp);cursor:pointer;border-radius:0}
+.ut button+button{border-left:0}.ut button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .kb{position:relative;margin-left:auto}
 .kb>button{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;background:none;border:1px solid var(--line);color:var(--text);cursor:pointer;border-radius:0}
 .kb>button:hover,.kb>button[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
@@ -193,6 +200,7 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
  <a id="t-cotizar" href="#cotizar">Cotizar</a>
  <a id="t-inventario" href="#inventario">Inventario</a>
  <a id="t-historial" href="#historial">Historial</a>
+ <a id="t-clientes" href="#clientes">Clientes</a>
  <a id="t-costos" href="#costos" aria-label="Configuración de costos"><span class="lg">Configuración de costos</span><span class="sh">Costos</span></a>
 <a id="t-cuenta" href="#cuenta" class="acc">Cuenta</a></nav>
 
@@ -359,6 +367,11 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
  </div>
  <div id="jl"></div>
 </section>
+<section id="v-clientes" hidden>
+ <div class="stats" id="cstats"></div>
+ <div class="row"><label>Buscar cliente<input id="cf" type="text" placeholder="Nombre, contacto o código" autocomplete="off"></label></div>
+ <div id="cl"></div>
+</section>
 </div>
 <div id="pbar"><div><span>Total del trabajo</span><b id="pbp">—</b></div><button class="b p" id="pbs" type="button">Guardar cotización</button></div>
 <section id="v-cuenta" hidden>
@@ -436,7 +449,7 @@ let msgT=0;
 function flash(t,bad){const e=$('toast');e.textContent=t;e.className=bad?'neg':'pos';e.hidden=false;clearTimeout(msgT);msgT=setTimeout(()=>{e.hidden=true},7000)}
 
 /* ---------- Navegación ---------- */
-const VIEWS=['cotizar','inventario','historial','costos','cuenta'];
+const VIEWS=['cotizar','inventario','historial','clientes','costos','cuenta'];
 function route(){
  const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'cotizar';
  VIEWS.forEach(x=>{$('v-'+x).hidden=x!==v;$('t-'+x).setAttribute('aria-current',x===v?'page':'false')});
@@ -648,6 +661,8 @@ $('aa').onclick=async()=>{
 let pendM=false;
 function stBadge(m){return m.s<=0?'<span class="bd out">Agotado</span>':(m.m>0&&m.s<=m.m)?'<span class="bd low">Stock bajo</span>':'<span class="bd ok">Disponible</span>'}
 const rank=m=>m.s<=0?0:(m.m>0&&m.s<=m.m)?1:2;
+let UNIT='g';try{UNIT=localStorage.getItem('ritual-unit')==='kg'?'kg':'g'}catch(e){}
+$('istats').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;UNIT=b.dataset.u;try{localStorage.setItem('ritual-unit',UNIT)}catch(x){}renderMats()});
 function renderMats(){
  const ae=document.activeElement;
  if($('ml').contains(ae)&&ae.matches('input,select')){pendM=true;return}
@@ -655,7 +670,8 @@ function renderMats(){
  if(!S.adetInit&&(S.mode!=='db'||S.loaded.mats)){S.adetInit=true;$('adet').open=S.mats.length===0}
  $('mfr').hidden=!S.mats.length;
  const val=S.mats.reduce((a,m)=>a+m.s/1000*m.k,0),low=S.mats.filter(m=>m.s<=0||(m.m>0&&m.s<=m.m)).length;
- $('istats').innerHTML=`<div class="stat"><span>Materiales</span><b>${S.mats.length}</b></div><div class="stat"><span>Valor en stock</span><b>${money(val)}</b></div><div class="stat"><span>Con stock bajo</span><b class="${low?'neg':''}">${low}</b></div>`;
+ const tg=S.mats.reduce((a,m)=>a+(+m.s||0),0);
+ $('istats').innerHTML=`<div class="stat"><span>Materiales</span><b>${S.mats.length}</b></div><div class="stat"><span>Material total<span class="ut" role="group" aria-label="Unidad"><button type="button" data-u="g" aria-pressed="${UNIT==='g'}">g</button><button type="button" data-u="kg" aria-pressed="${UNIT==='kg'}">kg</button></span></span><b>${UNIT==='kg'?(tg/1000).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg':fmt(r1(tg))+' g'}</b></div><div class="stat"><span>Valor en stock</span><b>${money(val)}</b></div><div class="stat"><span>Con stock bajo</span><b class="${low?'neg':''}">${low}</b></div>`;
  const loc=(S.mode==='db'&&S.loaded.mats)?S.local.filter(l=>!S.mats.some(m=>m.id===l.id)):[];
  $('imp').innerHTML=loc.length?`<div class="bar"><button class="b" id="impb" type="button">Importar ${loc.length} material(es) guardados en este navegador</button></div>`:'';
  if(S.mode==='db'&&!S.loaded.mats){$('ml').innerHTML='<p class="note">Cargando inventario…</p>';return}
@@ -709,6 +725,31 @@ function armed(btn,label,fn){
 /* ---------- Historial ---------- */
 const ST={cotizada:'Cotizada',impresa:'Impresa',anulada:'Anulada'};
 const PAY={transfer:'Transferencia',cash:'Efectivo'};
+const totalOf=j=>j.total!=null?+j.total:j.price*j.qty;
+const COPEN=new Set();
+$('cl').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k){d.open?COPEN.add(d.dataset.k):COPEN.delete(d.dataset.k)}},true);
+$('cf').addEventListener('input',()=>renderClients());
+function renderClients(){
+ if(S.mode==='db'&&!S.loaded.jobs){$('cl').innerHTML='<p class="note">Cargando clientes…</p>';return}
+ const M={};
+ S.jobs.slice().sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).forEach(j=>{
+  const nm=(j.client||'').trim()||'Sin nombre',k=nm.toLowerCase();
+  const c=M[k]||(M[k]={k,name:nm,contact:'',jobs:[],tot:0,done:0,pend:0,net:0,n:0,last:''});
+  c.name=nm;if(j.contact)c.contact=j.contact;c.jobs.push(j);c.last=j.ts;
+  if(j.st!=='anulada'){const t=totalOf(j);c.tot+=t;c.n++;c.net+=j.net*j.qty;if(j.st==='impresa')c.done+=t;else c.pend+=t}
+ });
+ const all=Object.values(M),act=all.filter(c=>c.n),T=act.reduce((a,c)=>a+c.tot,0),NJ=act.reduce((a,c)=>a+c.n,0),best=act.slice().sort((a,b)=>b.tot-a.tot)[0];
+ $('cstats').innerHTML=`<div class="stat"><span>Clientes</span><b>${all.length}</b></div><div class="stat"><span>Compras totales</span><b>${money(T)}</b></div><div class="stat"><span>Promedio por trabajo</span><b>${money(NJ?T/NJ:0)}</b></div><div class="stat"><span>Mejor cliente</span><b style="font-size:16px">${best?esc(best.name):'—'}</b></div>`;
+ const q=$('cf').value.trim().toLowerCase();
+ const list=all.filter(c=>!q||(c.name+' '+c.contact+' '+c.jobs.map(j=>j.code||'').join(' ')).toLowerCase().includes(q)).sort((a,b)=>b.tot-a.tot||a.name.localeCompare(b.name,'es'));
+ $('cl').innerHTML=list.length?list.map(c=>{
+  const d=new Date(c.last),ds=isNaN(d)?'':d.toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'});
+  return `<details class="mc" data-k="${esc(c.k)}"${COPEN.has(c.k)?' open':''}>
+  <summary><span class="av">${esc(c.name.charAt(0))}</span><span class="mt"><b>${esc(c.name)}</b><span>${c.contact?esc(c.contact)+' · ':''}${c.n} trabajo${c.n===1?'':'s'} · última: ${esc(ds)}</span></span><span class="mq">${money(c.tot)}</span></summary>
+  <div class="mbody"><div class="cs">Impreso <b>${money(c.done)}</b> · Pendiente <b>${money(c.pend)}</b> · Ganancia neta <b>${money(c.net)}</b></div>
+  ${c.jobs.slice().reverse().map(j=>{const jd=new Date(j.ts),js=isNaN(jd)?'':jd.toLocaleDateString('es',{day:'numeric',month:'short'});
+   return `<div class="cj${j.st==='anulada'?' x':''}"><span class="cd" style="margin:0">${esc(j.code||'—')}</span><span>${esc(j.name)}<br><span class="cm">${esc(js)} · ${j.qty} pzs · ${ST[j.st]||j.st}${j.st!=='anulada'?' · '+(PAY[j.pay]||'Pago sin definir')+' · '+(j.inv?'Facturado':'Sin factura'):''}</span></span><b>${money(totalOf(j))}</b></div>`}).join('')}</div></details>`}).join(''):`<p class="note">${all.length?'Ningún cliente coincide con la búsqueda.':'Aún no hay clientes. Aparecen aquí cuando guardas la primera cotización.'}</p>`;
+}
 const codeN=c=>{const m=/^R3D(\d+)$/.exec(c||'');return m?+m[1]:0};
 const fmtCode=n=>'R3D'+String(n).padStart(5,'0');
 function freeCode(){const u=new Set(S.jobs.map(j=>codeN(j.code)).filter(Boolean));let n=1;while(u.has(n))n++;return fmtCode(n)}
@@ -843,7 +884,7 @@ $('tg').addEventListener('click',()=>{if(swSwiped)return;setTheme(curTheme()==='
 $('tg').addEventListener('pointerdown',e=>{swSx=e.clientX});
 $('tg').addEventListener('pointerup',e=>{if(swSx==null)return;const dx=e.clientX-swSx;swSx=null;if(Math.abs(dx)>12){swSwiped=true;setTheme(dx>0?'dark':'light');setTimeout(()=>{swSwiped=false},60)}});
 $('tg').setAttribute('aria-checked',String(curTheme()==='dark'));
-function rerender(){setStatus();matOpts();renderMats();renderJobs();renderCh();calc();cfgHour();hints()}
+function rerender(){setStatus();matOpts();renderMats();renderJobs();renderClients();renderCh();calc();cfgHour();hints()}
 $('ch').value='wa';let LC=null;if(!SBON){loadLocal();try{LC=JSON.parse(localStorage.getItem('ritual-cfg')||'null')}catch(e){}}applyCfg(LC);loadDraft();route();rerender();
 /* ---------- Cuentas de usuario (Supabase) ---------- */
 let sb=null;const AU={mode:'in',rec:false};
