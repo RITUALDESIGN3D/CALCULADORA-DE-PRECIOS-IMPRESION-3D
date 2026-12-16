@@ -143,6 +143,19 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
 .jr .pg label{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin:0;width:auto}.jr .pg label>input{width:18px;flex:none}
 .jr .pg select{width:auto;min-width:190px;font:500 13.5px var(--disp);padding:5px 4px}
 .jr .pg .fc{cursor:pointer;color:var(--text)}.jr .pg .fc input{width:18px;height:18px;accent-color:var(--accent);margin:0;cursor:pointer}
+.fxr{display:grid;grid-template-columns:auto auto 1fr 120px auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.fxn{width:22px;height:22px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;font:700 12px var(--num)}
+.fxg{display:flex;align-items:center;gap:6px;color:var(--mute)}.fxg input{text-align:right}
+.fxx{width:34px;height:34px;padding:0;background:none;border:1px solid var(--line);color:var(--mute);font:400 20px/1 var(--disp);cursor:pointer;border-radius:0}.fxx:hover{border-color:var(--accent);color:var(--accent)}
+.fxp{display:inline-flex;align-items:center;gap:10px;background:none;border:0;color:var(--text);font:600 14px var(--disp);cursor:pointer;padding:4px 0;margin-top:8px}
+.fxp b{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid var(--accent);color:var(--accent);font:400 24px/1 var(--disp)}
+.fxp:hover b{background:var(--accent);color:#fff}.fxp[hidden]{display:none}
+.fxs{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);font-size:13px}
+.fxs[hidden]{display:none}
+.fxs .fr{display:grid;grid-template-columns:auto 1fr auto 44px;gap:10px;align-items:center;padding:3px 0}
+.fxs .fr b{font-family:var(--num)}.fxs .fr i{font-style:normal;color:var(--mute);text-align:right;font-family:var(--num)}
+.fxs h3{margin:0 0 4px;font:700 12px var(--disp);text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+@media(max-width:560px){.fxr{grid-template-columns:auto auto 1fr auto}.fxg{grid-column:2/4}.fxr select{grid-column:3}}
 .kb{position:relative;margin-left:auto}
 .kb>button{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;background:none;border:1px solid var(--line);color:var(--text);cursor:pointer;border-radius:0}
 .kb>button:hover,.kb>button[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
@@ -209,6 +222,12 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
    <label>Filamento (US$/kg)<input id="kg" type="number" min="0" step="0.5" value="20"></label>
    <label>Fallos (%)<input id="f" type="number" min="0" max="90" step="1" value="8"><small>Cada pieza buena carga con los fallos</small></label>
    <label>Extras: tarjeta, piezas compradas (US$)<input id="ex" type="number" min="0" step="0.05" placeholder="0"></label>
+  </div>
+  <div id="fx" style="margin:0 0 12px">
+   <div id="fxl"></div>
+   <div id="fxs" class="fxs" hidden></div>
+   <button type="button" class="fxp" id="fxa"><b aria-hidden="true">+</b><span>Agregar filamento</span></button>
+   <small style="display:block;color:var(--mute);margin-top:4px">Hasta 4 filamentos por trabajo. Los gramos totales de arriba son de todos los colores: el primer filamento usa lo que no asignes a los demás.</small>
   </div>
   <p class="note" id="cfgsum" style="margin:0 0 12px"></p>
  </fieldset>
@@ -432,9 +451,41 @@ function sync(){}
 let SEL=null;try{SEL=localStorage.getItem('ritual-sel')}catch(e){}
 const selMat=()=>S.mats.find(x=>x.id===SEL);
 const setSel=id=>{SEL=id;try{localStorage.setItem('ritual-sel',id)}catch(e){}};
+/* ---------- Varios filamentos por trabajo (hasta 4) ---------- */
+let FIL=[];const MAXF=3;
+function filList(){
+ const tot=num('g'),ex=FIL.map(f=>{const m=S.mats.find(x=>x.id===f.m)||null;return{m,g:Math.max(0,+f.g||0),kg:m?+m.k:0}});
+ const used=ex.reduce((a,f)=>a+f.g,0);
+ return[{m:selMat()||null,g:Math.max(0,r1(tot-used)),kg:num('kg')},...ex];
+}
+function fxSum(){
+ const e=$('fxs');e.hidden=!FIL.length;if(!FIL.length)return;
+ const L=filList(),tot=num('g'),used=r1(L.slice(1).reduce((a,f)=>a+f.g,0));
+ e.innerHTML='<h3>Reparto del filamento</h3>'+L.map((f,i)=>`<div class="fr">${spool(f.m?f.m.c:'#888888',16)}<span>${esc(f.m?f.m.n:'Manual')}${i===0?' <small>(resto de la placa)</small>':''}</span><b>${fmt(f.g)} g</b><i>${tot?pc(f.g/tot):''}</i></div>`).join('')+
+  (used>tot?`<div class="neg" style="margin-top:6px">Los filamentos adicionales suman ${fmt(used)} g y la placa tiene ${fmt(tot)} g. Sube los gramos totales.</div>`:'');
+}
+function renderFx(){
+ if(S.mats.length)FIL.forEach(f=>{if(!S.mats.some(x=>x.id===f.m))f.m=S.mats[0].id});
+ $('fxa').hidden=FIL.length>=MAXF;
+ if($('fxl').contains(document.activeElement)){fxSum();return}
+ const opts=sel=>S.mats.map(m=>`<option value="${esc(m.id)}"${m.id===sel?' selected':''}>${esc(m.n)} · $${(+m.k).toFixed(2)}/kg</option>`).join('');
+ $('fxl').innerHTML=FIL.map((f,i)=>{const m=S.mats.find(x=>x.id===f.m);return `<div class="fxr" data-i="${i}"><span class="fxn">${i+2}</span>${spool(m?m.c:'#888888',26)}<select data-fx="m" aria-label="Material del filamento ${i+2}">${opts(f.m)}</select><span class="fxg"><input type="number" min="0" step="0.1" placeholder="0" value="${esc(f.g)}" data-fx="g" aria-label="Gramos del filamento ${i+2}"><span>g</span></span><button type="button" class="fxx" data-fx="x" aria-label="Quitar filamento ${i+2}" title="Quitar">×</button></div>`}).join('');
+ fxSum();
+}
+$('fxa').onclick=()=>{
+ if(!S.mats.length){flash('Agrega materiales en Inventario para usar varios filamentos.',1);return}
+ if(FIL.length>=MAXF)return;
+ const used=[SEL,...FIL.map(f=>f.m)],nx=S.mats.find(m=>!used.includes(m.id))||S.mats[0];
+ FIL.push({m:nx.id,g:''});renderFx();calc();saveDraft();
+ const i=$('fxl').querySelector('.fxr:last-child input');if(i)i.focus();
+};
+$('fxl').addEventListener('input',e=>{const t=e.target.closest('[data-fx="g"]');if(!t)return;FIL[+t.closest('[data-i]').dataset.i].g=t.value;fxSum();calc()});
+$('fxl').addEventListener('change',e=>{const t=e.target.closest('[data-fx="m"]');if(!t)return;FIL[+t.closest('[data-i]').dataset.i].m=t.value;renderFx();calc();saveDraft()});
+$('fxl').addEventListener('click',e=>{const t=e.target.closest('[data-fx="x"]');if(!t)return;FIL.splice(+t.closest('[data-i]').dataset.i,1);renderFx();calc();saveDraft()});
+$('g').addEventListener('input',fxSum);
 function cost(){
  const N=Math.max(1,num('n')),hp=(num('tH')+num('tM')/60)/N,gp=num('g')/N;
- const fil=gp*num('kg')/1000,el=num('w')/1000*hp*num('kw'),wear=num('ph')?num('pc')/num('ph')*hp:0,mt=num('mt')*hp,wk=num('wk')*hp,ot=num('ot');
+ const fil=filList().reduce((a,f)=>a+f.g/N*f.kg/1000,0),el=num('w')/1000*hp*num('kw'),wear=num('ph')?num('pc')/num('ph')*hp:0,mt=num('mt')*hp,wk=num('wk')*hp,ot=num('ot');
  const core=fil+el+wear+mt+wk,fm=1/(1-Math.min(num('f'),90)/100),fail=core*(fm-1);
  const own=$('own').checked,lab=num('lm')/60*num('lw');
  const ds=own?num('dh')*num('rt')/Math.max(1,num('dn')):0,asm=own?num('hm')/60*num('rt'):0;
@@ -460,7 +511,7 @@ function setSum(){$('cfgsum').innerHTML=`Se aplican siempre tus costos configura
 function calc(){
  sync();
  if(!num('g')&&!num('tH')&&!num('tM')){LAST=null;$('hero').innerHTML='<div class="k">Precio por pieza</div><div class="big">—</div><div class="sub">Ingresa el tiempo y los gramos de la impresión para calcular el precio.</div>';$('out').innerHTML='';$('pbp').textContent='—';setSum();return}const c=cost(),k=CH[$('ch').value],m=num('m')/100,ad=$('adon').checked;
- const P=solve(c,k,m,ad),hero=$('hero');let out='';LAST=null;
+ const FL=filList(),P=solve(c,k,m,ad),hero=$('hero');let out='';LAST=null;
  if(P===null||P<0){
   const mx=Math.max(0,1-(k.pct+(ad?k.ad:0))/100);
   hero.innerHTML=`<div class="k">Precio de lista</div><div class="big">—</div><div class="warn">Ese margen no se alcanza con estas comisiones. El máximo posible es ${pc(mx)}. Baja el margen o los costos.</div>`;
@@ -475,7 +526,7 @@ function calc(){
   out+=`<h2>Dónde se va el dinero</h2><table>`+
    row('Venta (precio + envío cobrado)',money(T))+
    row('Comisiones del canal',money(-r.fees),'neg')+
-   row('Filamento',money(-c.fil))+row('Electricidad',money(-c.el))+row('Desgaste de la impresora',money(-c.wear))+(c.mt?row('Mantenimiento y repuestos',money(-c.mt)):'')+(c.wk?row('Taller y costos fijos',money(-c.wk)):'')+(c.ot?row('Otros costos por pieza',money(-c.ot)):'')+
+   (FL.filter(f=>f.g>0).length>1?FL.filter(f=>f.g>0).map(f=>row('Filamento · '+esc(f.m?f.m.n:'Manual')+' ('+fmt(f.g/Math.max(1,num('n')))+' g)',money(-f.g/Math.max(1,num('n'))*f.kg/1000))).join(''):row('Filamento',money(-c.fil)))+row('Electricidad',money(-c.el))+row('Desgaste de la impresora',money(-c.wear))+(c.mt?row('Mantenimiento y repuestos',money(-c.mt)):'')+(c.wk?row('Taller y costos fijos',money(-c.wk)):'')+(c.ot?row('Otros costos por pieza',money(-c.ot)):'')+
    row(`Fallos (${num('f')}%)`,money(-c.fail))+row('Empaque',money(-c.pk))+(c.ex?row('Extras',money(-c.ex)):'')+
    (c.ds?row('Diseño (repartido)',money(-c.ds)):'')+(c.asm?row('Ensamble y postproceso',money(-c.asm)):'')+
    (c.lab?row('Ayuda pagada',money(-c.lab)):'')+(num('sl')?row('Etiqueta de envío',money(-num('sl'))):'')+
@@ -487,9 +538,9 @@ function calc(){
  if(tp>0){const r=net(c,k,tp,ad),th=num('hm')/60+num('dh')/Math.max(1,num('dn'));
   out+=`<h2>Con tu precio de ${money(tp)}</h2><table>`+row('Comisiones',money(-r.fees),'neg')+row('Ganancia neta',money(r.net),'t '+(r.net>=0?'pos':'neg'))+row('Margen',pc(r.net/r.T))+(th?row('Por hora de tu trabajo',money((r.net+c.ds+c.asm)/th)):'')+`</table>`}
  out+=`<h2>El mismo margen en cada canal</h2><table>`+CK.map(id=>{const p=solve(c,CH[id],m,false);return row(CH[id].name,p===null?'no alcanzable':money(p))}).join('')+`</table>`;
- const mm=selMat();
- if(mm){const need=num('g')*Math.max(1,num('pl'));
-  out+=`<p class="note">${spool(mm.c,18)}${esc(mm.n)}: ${fmt(mm.s)} g en stock; esta cotización usa ${fmt(need)} g${mm.s<need?' <span class="neg">No alcanza el stock.</span>':`, quedarían ${fmt(mm.s-need)} g`}.</p>`}
+ {const pl=Math.max(1,num('pl')),need={};filList().forEach(f=>{if(f.m)need[f.m.id]=(need[f.m.id]||0)+f.g*pl});
+  Object.keys(need).forEach(id=>{const mm=S.mats.find(x=>x.id===id);if(!mm)return;const nd=r1(need[id]);
+   out+=`<p class="note">${spool(mm.c,18)}${esc(mm.n)}: ${fmt(mm.s)} g en stock; esta cotización usa ${fmt(nd)} g${mm.s<nd?' <span class="neg">No alcanza el stock.</span>':`, quedarían ${fmt(mm.s-nd)} g`}.</p>`})}
  $('out').innerHTML=out;
  setSum();
  $('pbp').textContent=LAST?money(LAST.R):'—';
@@ -502,7 +553,7 @@ function matOpts(){
  if(SEL===null&&S.mats.length)setSel(S.mats[0].id);
  $('mlst').innerHTML=S.mats.map(m=>`<button type="button" class="mo" role="option" data-id="${esc(m.id)}" aria-selected="${m.id===SEL}">${spool(m.c,28)}<span><b>${esc(m.n)}</b><span>${m.b?esc(m.b)+' · ':''}${esc(m.t)} · $${(+m.k).toFixed(2)}/kg · ${fmt(m.s)} g en stock</span></span></button>`).join('')+
   `<button type="button" class="mo none" role="option" data-id="" aria-selected="${!selMat()}"><span><b>Manual</b><span>Escribo el costo por kg</span></span></button>`;
- matSel();
+ matSel();renderFx();
 }
 function dd(open){$('mlst').hidden=!open;$('mb').setAttribute('aria-expanded',open?'true':'false')}
 $('mb').onclick=()=>{const o=$('mlst').hidden;dd(o);if(o){const f=$('mlst').querySelector('[aria-selected="true"]')||$('mlst').firstElementChild;if(f)f.focus()}};
@@ -516,19 +567,24 @@ $('mlst').addEventListener('keydown',e=>{
 document.addEventListener('click',e=>{if(!e.target.closest('.dd'))dd(false)});
 
 /* ---------- Guardar cotización y mover inventario ---------- */
+const jobNeed=job=>{const n={};(job.fil&&job.fil.length?job.fil:[{mat:job.mat,g:job.gt}]).forEach(f=>{n[f.mat]=r1((n[f.mat]||0)+f.g)});return n};
 async function deduct(job){
- const m=S.mats.find(x=>x.id===job.mat);
- if(!m)return 'El material de este trabajo ya no está en el inventario.';
- if(m.s<job.gt)return `Stock insuficiente de ${m.n}: faltan ${fmt(job.gt-m.s)} g.`;
- await put('mats',{...m,s:r1(m.s-job.gt)});return null;
+ const need=jobNeed(job);
+ for(const id in need){const m=S.mats.find(x=>x.id===id);
+  if(!m)return 'Un material de este trabajo ya no está en el inventario.';
+  if(m.s<need[id])return `Stock insuficiente de ${m.n}: faltan ${fmt(need[id]-m.s)} g.`}
+ for(const id in need){const m=S.mats.find(x=>x.id===id);await put('mats',{...m,s:r1(m.s-need[id])})}
+ return null;
 }
-async function giveBack(job){const m=S.mats.find(x=>x.id===job.mat);if(m)await put('mats',{...m,s:r1(m.s+job.gt)})}
+async function giveBack(job){const need=jobNeed(job);for(const id in need){const m=S.mats.find(x=>x.id===id);if(m)await put('mats',{...m,s:r1(m.s+need[id])})}}
 $('sq').onclick=async()=>{
  if(!LAST){flash(!num('g')&&!num('tH')&&!num('tM')?'Ingresa el tiempo y los gramos de la impresión.':'No hay un precio válido para guardar. Ajusta el margen o los costos.',1);return}
  const client=$('cn').value.trim();if(!client){flash('Escribe el nombre del cliente.',1);$('cn').focus();return}
  const m=selMat(),n=Math.max(1,num('n')),pl=Math.max(1,num('pl'));
- const job={id:newId('j'),ts:new Date().toISOString(),client,contact:$('cc').value.trim(),name:$('jn').value.trim()||'Sin nombre',
-  mat:m?m.id:'',matName:m?(m.b?m.b+' ':'')+m.n:'Manual',color:m?m.c:'#888888',g:num('g'),pieces:n,plates:pl,qty:n*pl,gt:r1(num('g')*pl),
+ const FL=filList().filter(f=>f.g>0||f===filList()[0]),fils=FL.filter(f=>f.g>0).map(f=>({mat:f.m?f.m.id:'',name:f.m?(f.m.b?f.m.b+' ':'')+f.m.n:'Manual',color:f.m?f.m.c:'#888888',g:r1(f.g*pl)}));
+ const names=[...new Set(fils.map(f=>f.name))];
+ const job={id:newId('j'),ts:new Date().toISOString(),client,fil:fils,contact:$('cc').value.trim(),name:$('jn').value.trim()||'Sin nombre',
+  mat:m?m.id:'',matName:fils.length>1?names.join(' + '):(m?(m.b?m.b+' ':'')+m.n:'Manual'),color:fils.length?fils[0].color:(m?m.c:'#888888'),g:num('g'),pieces:n,plates:pl,qty:n*pl,gt:r1(num('g')*pl),
   price:LAST.R,net:LAST.net,margin:LAST.margin,cost:LAST.cost,ch:LAST.ch,st:'cotizada',ded:false};
  if($('dd').checked){
   if(!m){flash('Elige un material del inventario para descontar, o desmarca la casilla.',1);return}
@@ -536,7 +592,7 @@ $('sq').onclick=async()=>{
   job.ded=true;
  }
  await put('jobs',job);notify('creada',job);
- flash(job.ded?`Cotización guardada. Se descontaron ${fmt(job.gt)} g de ${m.n}.`:'Cotización guardada sin tocar el inventario.');
+ flash(job.ded?`Cotización guardada. Se descontaron ${fmt(job.gt)} g del inventario.`:'Cotización guardada sin tocar el inventario.');
  clearForm();
 };
 
@@ -633,7 +689,7 @@ function renderJobs(){
   const pg=j.st==='anulada'?'':`<div class="pg"><label>Método de pago<select data-pf="pay"><option value="">Sin definir</option><option value="transfer"${j.pay==='transfer'?' selected':''}>Transferencia bancaria</option><option value="cash"${j.pay==='cash'?' selected':''}>Efectivo</option></select></label><label class="fc"><input type="checkbox" data-pf="inv"${j.inv?' checked':''}> Facturado</label></div>`;
   return `<div class="jr${j.st==='anulada'?' x':''}" data-id="${esc(j.id)}">
    ${spool(j.color,30)}
-   <div><div class="t">${esc(j.client||j.name)}</div><div class="m">${j.client?esc(j.name)+' · ':''}${j.contact?esc(j.contact)+' · ':''}${esc(ds)} · ${esc(j.matName)} · ${j.qty} pzs · ${fmt(j.gt)} g · ${esc(j.ch)}</div></div>
+   <div><div class="t">${esc(j.client||j.name)}</div><div class="m">${j.client?esc(j.name)+' · ':''}${j.contact?esc(j.contact)+' · ':''}${esc(ds)} · ${j.fil&&j.fil.length>1?j.fil.map(f=>esc(f.name)+' '+fmt(f.g)+' g').join(' + '):esc(j.matName)} · ${j.qty} pzs · ${fmt(j.gt)} g · ${esc(j.ch)}</div></div>
    <div class="r">${money(j.price)} c/u · neto ${money(j.net*j.qty)}<br><span class="bd${j.st==='impresa'?' ok':''}">${ST[j.st]||j.st}</span> <span class="bd">${j.ded?'−'+fmt(j.gt)+' g del inventario':'Sin descontar'}</span>${j.st==='anulada'?'':` <span class="bd${j.pay?' ok':''}">${PAY[j.pay]||'Pago sin definir'}</span> <span class="bd${j.inv?' ok':''}">${j.inv?'Facturado':'Sin factura'}</span>`}</div>
    <div class="ac">${pg}${ac}</div></div>`}).join(''):(q||hs?'<p class="note">Ningún trabajo coincide con la búsqueda.</p>':'<p class="note">Aún no hay cotizaciones. Guarda la primera desde Cotizar y aparecerá aquí.</p>');
 }
@@ -664,15 +720,15 @@ $('jl').addEventListener('click',async e=>{
 /* ---------- Borrador del formulario (se guarda solo) ---------- */
 const DRAFT_IDS=['cn','cc','jn','tH','tM','g','n','pl','kg','f','ex','dh','dn','hm','lm','m','sb','sl','tp'];
 let draftT=0;
-function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>{try{const d={ch:$('ch').value,own:$('own').checked,adon:$('adon').checked,mat:SEL};DRAFT_IDS.forEach(i=>d[i]=$(i).value);localStorage.setItem('ritual-calc',JSON.stringify(d))}catch(e){}},400)}
+function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>{try{const d={ch:$('ch').value,own:$('own').checked,adon:$('adon').checked,mat:SEL,fil:FIL};DRAFT_IDS.forEach(i=>d[i]=$(i).value);localStorage.setItem('ritual-calc',JSON.stringify(d))}catch(e){}},400)}
 function loadDraft(){try{const d=JSON.parse(localStorage.getItem('ritual-calc')||'null');if(!d)return;
  if(CH[d.ch])$('ch').value=d.ch;$('own').checked=d.own!==false;$('adon').checked=!!d.adon;
- DRAFT_IDS.forEach(i=>{if(d[i]!=null)$(i).value=d[i]});if(d.mat!=null)SEL=d.mat;
+ DRAFT_IDS.forEach(i=>{if(d[i]!=null)$(i).value=d[i]});if(d.mat!=null)SEL=d.mat;FIL=Array.isArray(d.fil)?d.fil.slice(0,MAXF).map(x=>({m:x.m,g:x.g})):[];
  if(+d.sb||+d.sl||+d.tp||d.adon)$('adv').open=true}catch(e){}}
 $('v-cotizar').addEventListener('input',saveDraft);$('v-cotizar').addEventListener('change',saveDraft);
 function clearForm(){
  ['cn','cc','jn','tp','tH','tM','g','dh','hm','lm','sb','sl','ex'].forEach(i=>$(i).value='');
- $('n').value=1;$('pl').value=1;$('adon').checked=false;
+ $('n').value=1;$('pl').value=1;$('adon').checked=false;FIL=[];renderFx();
  calc();saveDraft();window.scrollTo({top:0,behavior:'smooth'});
 }
 $('nq').onclick=()=>{clearForm();flash('Formulario limpio para una nueva cotización.');$('cn').focus()};
