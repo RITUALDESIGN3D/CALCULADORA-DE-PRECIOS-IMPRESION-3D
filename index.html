@@ -178,7 +178,6 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
 <section id="auth" aria-label="Acceso">
  <div class="auc">
   <h1 id="aut">Entra a tu cuenta</h1>
-  <p class="note" style="margin:0">Tus materiales, costos y cotizaciones quedan guardados en tu cuenta y solo tú puedes verlos.</p>
   <div class="ptabs" id="ptabs"><button type="button" class="b" id="au-in" aria-pressed="true">Entrar</button><button type="button" class="b" id="au-up" aria-pressed="false">Crear cuenta</button></div>
   <form id="auf">
    <label>Correo electrónico<input id="aue" type="email" autocomplete="email" required></label>
@@ -210,34 +209,32 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
   <div class="row">
    <label>Horas<input id="tH" type="number" min="0" step="1" placeholder="0"></label>
    <label>Minutos<input id="tM" type="number" min="0" max="59" step="1" placeholder="0"></label>
-   <label><span id="gl">Gramos totales de la placa</span><input id="g" type="number" min="0" step="0.1" placeholder="0"><small>Suma de todos los colores</small></label>
+   <label><span id="gl">Gramos totales de la placa</span><input id="g" type="number" min="0" step="0.1" placeholder="0"></label>
    <label>Piezas en la placa<input id="n" type="number" min="1" step="1" value="4"></label>
-   <label>Placas a imprimir<input id="pl" type="number" min="1" step="1" value="1"><small>Multiplica el material que se descuenta</small></label>
+   <label>Placas a imprimir<input id="pl" type="number" min="1" step="1" value="1"></label>
   </div>
-  <div class="row"><label>Los gramos que ingreso son<select id="gm"><option value="placa">De toda la placa (como lo da el laminador)</option><option value="pieza">De una sola pieza</option></select><small>Con "una sola pieza" se multiplica por las piezas de la placa y por las placas.</small></label></div>
+  <div class="row"><label>Los gramos que ingreso son<select id="gm"><option value="placa">De toda la placa (como lo da el laminador)</option><option value="pieza">De una sola pieza</option></select></label></div>
   <p class="note" id="gsum" style="margin:0 0 4px"></p>
-  <p class="note" style="margin:0 0 12px">Copia el tiempo y los gramos desde Bambu Studio, Orca, Prusa o Cura. La placa se divide entre las piezas.</p>
  </fieldset>
  <fieldset><legend>Costos de producción</legend>
   <div class="row">
-   <div class="lab" id="mlab">Material<div class="dd"><button type="button" class="mb" id="mb" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="mlab mb"></button><div id="mlst" class="ml" role="listbox" aria-label="Materiales del inventario" hidden></div></div><small>El costo por kg se toma del inventario y se actualiza solo</small></div>
+   <div class="lab" id="mlab">Material<div class="dd"><button type="button" class="mb" id="mb" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="mlab mb"></button><div id="mlst" class="ml" role="listbox" aria-label="Materiales del inventario" hidden></div></div></div>
    <label>Filamento (US$/kg)<input id="kg" type="number" min="0" step="0.5" value="20"></label>
-   <label>Fallos (%)<input id="f" type="number" min="0" max="90" step="1" value="8"><small>Cada pieza buena carga con los fallos</small></label>
+   <label>Fallos (%)<input id="f" type="number" min="0" max="90" step="1" value="8"></label>
    <label>Extras: tarjeta, piezas compradas (US$)<input id="ex" type="number" min="0" step="0.05" placeholder="0"></label>
   </div>
   <div id="fx" style="margin:0 0 12px">
    <div id="fxl"></div>
    <div id="fxs" class="fxs" hidden></div>
    <button type="button" class="fxp" id="fxa"><b aria-hidden="true">+</b><span>Agregar filamento</span></button>
-   <small style="display:block;color:var(--mute);margin-top:4px">Hasta 4 filamentos por trabajo. El peso total del trabajo sale de arriba (gramos × piezas × placas). Escribe aquí cuántos gramos en total usa cada filamento adicional: se restan del total y el primero usa el resto.</small>
+   
   </div>
-  <p class="note" id="cfgsum" style="margin:0 0 12px"></p>
  </fieldset>
  <fieldset><legend>Tu tiempo</legend>
   <div class="row">
    <label>Diseño (horas en total)<input id="dh" type="number" min="0" step="0.5" placeholder="0"></label>
    <label>Unidades para repartir el diseño<input id="dn" type="number" min="1" step="1" value="50"></label>
-   <label>Ensamble y postproceso (min por pieza)<input id="hm" type="number" min="0" step="1" placeholder="0"><small>Soportes, lijado, ensamble, empaque</small></label>
+   <label>Ensamble y postproceso (min por pieza)<input id="hm" type="number" min="0" step="1" placeholder="0"></label>
    <label>Ayuda pagada (min por pieza)<input id="lm" type="number" min="0" step="1" placeholder="0"></label>
   </div>
   <label class="chk"><input id="own" type="checkbox" checked> Cobrar mi tiempo (diseño y ensamble) como costo</label>
@@ -250,7 +247,7 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
   </div>
   <label class="chk"><input id="shon" type="checkbox"> Incluir costo de envío en esta cotización</label>
   <div class="row" id="shr" hidden>
-   <label>Costo del envío de este pedido (US$)<input id="sl" type="number" min="0" step="0.5" placeholder="0"><small id="shh">Se reparte entre todas las piezas del pedido.</small></label>
+   <label>Costo del envío de este pedido (US$)<input id="sl" type="number" min="0" step="0.5" placeholder="0"></label>
   </div>
   <details class="adv" id="adv"><summary>Envío cobrado, publicidad y probar un precio</summary>
    <div class="row">
@@ -271,14 +268,12 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
   <div class="bar"><button class="b p" id="sq" type="button">Guardar cotización</button><button class="b" id="cp" type="button">Copiar resumen para el cliente</button><button class="b" id="nq" type="button">Nueva cotización</button></div>
  </fieldset>
  <div id="out"></div>
- <p class="note">Las comisiones son estimaciones editables; las reales dependen de la plataforma o del medio de pago. Si desmarcas «Cobrar mi tiempo como costo», tu tiempo no se resta y el resultado muestra lo que cada venta te paga por hora. El formulario se guarda solo mientras lo llenas.</p>
 </section>
 </section>
 
 <!-- CONFIGURACIÓN DE COSTOS -->
 <section id="v-costos" class="grid" hidden>
  <form onsubmit="return false" aria-label="Configuración de costos">
-  <p class="note" style="margin:0 0 14px">Configúralo una sola vez: se guarda solo y se suma al costo de todas las cotizaciones nuevas.</p>
   <fieldset><legend>Electricidad</legend>
    <div class="row">
     <label>Tarifa eléctrica (US$/kWh)<input id="kw" type="number" min="0" step="0.01" value="0.10"></label>
@@ -288,31 +283,31 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
   <fieldset><legend>Depreciación de la impresora</legend>
    <div class="row">
     <label>Costo de la impresora (US$)<input id="pc" type="number" min="0" step="10" value="600"></label>
-    <label>Horas de impresión que esperas de ella<input id="ph" type="number" min="1" step="100" value="3000"><small>Vida útil total de la máquina</small></label>
-    <label>Mantenimiento y repuestos (US$/hora)<input id="mt" type="number" min="0" step="0.01" value="0"><small>Boquillas, placas, correas, lubricante</small></label>
+    <label>Horas de impresión que esperas de ella<input id="ph" type="number" min="1" step="100" value="3000"></label>
+    <label>Mantenimiento y repuestos (US$/hora)<input id="mt" type="number" min="0" step="0.01" value="0"></label>
    </div>
   </fieldset>
   <fieldset><legend>Taller y otros costos</legend>
    <div class="row">
-    <label>Costos fijos del taller (US$/hora de impresión)<input id="wk" type="number" min="0" step="0.01" value="0"><small>Alquiler, internet, secado de filamento</small></label>
-    <label>Otros costos por pieza (US$)<input id="ot" type="number" min="0" step="0.05" value="0"><small>Lo que se suma a todas las piezas</small></label>
+    <label>Costos fijos del taller (US$/hora de impresión)<input id="wk" type="number" min="0" step="0.01" value="0"></label>
+    <label>Otros costos por pieza (US$)<input id="ot" type="number" min="0" step="0.05" value="0"></label>
    </div>
   </fieldset>
   <fieldset><legend>Empaque</legend>
    <div class="row">
-    <label>Empaque por pieza (US$)<input id="pk" type="number" min="0" step="0.05" value="0.80"><small>Caja, bolsa, cinta, tarjeta</small></label>
+    <label>Empaque por pieza (US$)<input id="pk" type="number" min="0" step="0.05" value="0.80"></label>
    </div>
   </fieldset>
   <fieldset><legend>Envío</legend>
    <div class="row">
-    <label>Costo de envío estándar por pedido (US$)<input id="sh" type="number" min="0" step="0.5" value="0"><small>Lo que pagas al courier o transporte. Se reparte entre las piezas del pedido.</small></label>
+    <label>Costo de envío estándar por pedido (US$)<input id="sh" type="number" min="0" step="0.5" value="0"></label>
    </div>
    <label class="chk"><input id="shd" type="checkbox"> Incluir el envío automáticamente en cada cotización nueva</label>
    <div style="height:12px"></div>
   </fieldset>
   <fieldset><legend>Tu tiempo</legend>
    <div class="row">
-    <label>Tu tarifa (US$/hora)<input id="rt" type="number" min="0" step="0.5" value="8"><small>Lo que debería ganar una hora de tu trabajo</small></label>
+    <label>Tu tarifa (US$/hora)<input id="rt" type="number" min="0" step="0.5" value="8"></label>
     <label>Pago por hora de ayuda (US$)<input id="lw" type="number" min="0" step="0.5" value="3"></label>
    </div>
   </fieldset>
@@ -322,13 +317,11 @@ details.adv summary{cursor:pointer;color:var(--accent);font-weight:700;padding:2
   </fieldset>
   <fieldset id="notsec" hidden><legend>Notificaciones por correo</legend>
    <label class="chk"><input id="nt" type="checkbox" checked> Enviarme un correo cuando guarde, marque como impresa, anule o elimine una cotización</label>
-   <p class="note">Se envía al correo de tu cuenta con el detalle de la cotización.</p>
   </fieldset>
  </form>
  <section class="res" aria-live="polite">
   <div class="hero" id="chero"></div>
   <div id="chs"></div>
-  <p class="note">Estos valores se guardan solos y se aplican a todas las cotizaciones nuevas. Las cotizaciones ya guardadas en el historial conservan el costo con el que se hicieron.</p>
  </section>
 </section>
 
@@ -482,7 +475,7 @@ function filList(){
 function fxSum(){
  gUI();const e=$('fxs');e.hidden=!FIL.length;if(!FIL.length)return;
  const PL=Math.max(1,num('pl')),L=filList(),T=r1(plateG()*PL),used=r1(L.slice(1).reduce((a,f)=>a+f.g*PL,0));
- e.innerHTML='<h3>Reparto del filamento (total del trabajo: '+fmt(T)+' g)</h3>'+L.map((f,i)=>{const g=r1(f.g*PL);return `<div class="fr">${spool(f.m?f.m.c:'#888888',16)}<span>${esc(f.m?f.m.n:'Manual')}${i===0?' <small>(total − los demás)</small>':''}</span><b>${fmt(g)} g</b><i>${T?pc(g/T):''}</i></div>`}).join('')+
+ e.innerHTML='<h3>Reparto del filamento (total del trabajo: '+fmt(T)+' g)</h3>'+L.map((f,i)=>{const g=r1(f.g*PL);return `<div class="fr">${spool(f.m?f.m.c:'#888888',16)}<span>${esc(f.m?f.m.n:'Manual')}${i===0?' <small>(resto)</small>':''}</span><b>${fmt(g)} g</b><i>${T?pc(g/T):''}</i></div>`}).join('')+
   (()=>{const nd={};L.forEach(f=>{if(f.m)nd[f.m.id]=(nd[f.m.id]||0)+f.g*PL});
    return '<h3 style="margin-top:10px">Se descuenta del inventario</h3>'+Object.keys(nd).map(id=>{const m=S.mats.find(x=>x.id===id),n=r1(nd[id]),ok=m.s>=n;
     return `<div class="fr${ok?'':' neg'}">${spool(m.c,16)}<span>${esc(m.n)} · stock ${fmt(m.s)} g${ok?'':' · no alcanza'}</span><b>${fmt(n)} g</b><i></i></div>`}).join('')})()+
@@ -531,13 +524,13 @@ let LAST=null;
 const hourWear=()=>num('ph')?num('pc')/num('ph'):0;
 function cfgHour(){
  const el=num('w')/1000*num('kw'),we=hourWear(),mt=num('mt'),wk=num('wk'),tot=el+we+mt+wk;
- $('chero').innerHTML=`<div class="k">Costo por hora de impresión</div><div class="big">${money(tot)}</div><div class="sub">Se suma a cada pieza según el tiempo que tarda en imprimirse.</div>`;
+ $('chero').innerHTML=`<div class="k">Costo por hora de impresión</div><div class="big">${money(tot)}</div>`;
  $('chs').innerHTML='<h2>De qué se compone</h2><table>'+row('Electricidad ('+num('w')+' W × '+money(num('kw'))+'/kWh)',money(el)+'/h')+row('Depreciación de la impresora',money(we)+'/h')+row('Mantenimiento y repuestos',money(mt)+'/h')+row('Taller y costos fijos',money(wk)+'/h')+row('Total por hora',money(tot)+'/h','t')+'</table>'+
   '<h2>Fijos por pieza</h2><table>'+row('Empaque',money(num('pk')))+row('Otros costos',money(num('ot')))+'</table>'+(num('sh')?'<h2>Por pedido</h2><table>'+row('Envío estándar',money(num('sh')))+'</table>':'')+
   '<h2>Tu tiempo</h2><table>'+row('Tu tarifa por hora',money(num('rt')))+row('Ayuda pagada por hora',money(num('lw')))+'</table>';
 }
-function setSum(){$('cfgsum').innerHTML=`Se aplican siempre tus costos configurados: electricidad ${money(num('kw'))}/kWh con ${num('w')} W, desgaste ${money(hourWear())}/h, empaque ${money(num('pk'))}${num('sh')?`, envío estándar ${money(num('sh'))}/pedido`:''}, tu tarifa ${money(num('rt'))}/h. <a href="#costos" style="color:var(--accent)">Cambiar</a>`;}
-function shUI(){$('shr').hidden=!$('shon').checked;$('sl').placeholder=String(num('sh')||0);$('shh').textContent='Se reparte entre las '+qtyP()+' pieza'+(qtyP()>1?'s':'')+' del pedido. Vacío = tu envío estándar ('+money(num('sh'))+').'}
+function setSum(){return;$('cfgsum').innerHTML=`Se aplican siempre tus costos configurados: electricidad ${money(num('kw'))}/kWh con ${num('w')} W, desgaste ${money(hourWear())}/h, empaque ${money(num('pk'))}${num('sh')?`, envío estándar ${money(num('sh'))}/pedido`:''}, tu tarifa ${money(num('rt'))}/h. <a href="#costos" style="color:var(--accent)">Cambiar</a>`;}
+function shUI(){$('shr').hidden=!$('shon').checked;$('sl').placeholder=String(num('sh')||0);0}
 $('shon').addEventListener('change',()=>{SHT=true;shUI();calc();saveDraft()});
 function calc(){
  sync();shUI();
