@@ -320,7 +320,7 @@ try{var tc=function(){var d=document.documentElement.getAttribute("data-theme")=
  <div class="hero" id="hero"></div>
  <fieldset><legend>Guardar cotización</legend>
   <label class="chk"><input id="dd" type="checkbox" checked> Descontar el material del inventario al guardar</label>
-  <label class="chk"><input id="iva" type="checkbox"> Agregar IVA 15% (la pieza se factura)</label>
+  <label class="chk"><input id="iva" type="checkbox"> Facturado (agrega IVA 15%)</label>
   <div style="height:10px"></div>
   <div class="bar"><button class="b p" id="sq" type="button">Guardar cotización</button><button class="b" id="cp" type="button">Copiar resumen para el cliente</button><button class="b" id="nq" type="button">Nueva cotización</button></div>
  </fieldset>
@@ -1144,7 +1144,7 @@ $('sq').onclick=async()=>{
  const names=[...new Set(fils.map(f=>f.name))];
  const job={id:newId('j'),ts:new Date().toISOString(),client,fil:fils,ship:r1(shipC()),contact:$('cc').value.trim(),name:$('jn').value.trim()||'Sin nombre',
   mat:m?m.id:'',matName:fils.length>1?names.join(' + '):(m?(m.b?m.b+' ':'')+m.n:'Manual'),color:fils.length?fils[0].color:(m?m.c:'#888888'),g:r1(plateG()),pieces:n,plates:pl,qty:n*pl,gt:r1(plateG()*pl),
-  iva:$('iva').checked,sb:num('sb'),code:freeCode(),total:r1(LAST.R*100)/100,price:LAST.U,net:LAST.net/LAST.Q,margin:LAST.margin,cost:LAST.cost/LAST.Q,ch:LAST.ch,st:'cotizada',ded:false};
+  iva:$('iva').checked,inv:$('iva').checked,sb:num('sb'),code:freeCode(),total:r1(LAST.R*100)/100,price:LAST.U,net:LAST.net/LAST.Q,margin:LAST.margin,cost:LAST.cost/LAST.Q,ch:LAST.ch,st:'cotizada',ded:false};
  if($('dd').checked){
   if(!m){flash('Elige un material del inventario para descontar, o desmarca la casilla.',1);return}
   const e=await deduct(job);if(e){flash(e,1);return}
@@ -1293,7 +1293,8 @@ function renderJobs(){
  ensureCodes();
  const act=S.jobs.filter(j=>j.st!=='anulada');
  const rev=act.reduce((a,j)=>a+j.price*j.qty,0),nt=act.reduce((a,j)=>a+j.net*j.qty,0),gu=S.jobs.filter(j=>j.ded).reduce((a,j)=>a+j.gt,0);
- $('hstats').innerHTML=`<div class="stat"><span>Trabajos activos</span><b>${act.length}</b></div><div class="stat"><span>Ventas previstas</span><b>${money(rev)}</b></div><div class="stat"><span>Ganancia neta</span><b class="${nt<0?'neg':''}">${money(nt)}</b></div><div class="stat"><span>Material descontado</span><b>${(gu/1000).toFixed(2)} kg</b></div>`;
+ const inc=S.jobs.filter(j=>j.st==='impresa').reduce((a,j)=>a+j.price*j.qty,0);
+ $('hstats').innerHTML=`<div class="stat"><span>Trabajos activos</span><b>${act.length}</b></div><div class="stat"><span>Ventas previstas</span><b>${money(rev)}</b></div><div class="stat"><span>Ingresos acumulados</span><b>${money(inc)}</b></div><div class="stat"><span>Ganancia neta</span><b class="${nt<0?'neg':''}">${money(nt)}</b></div><div class="stat"><span>Material descontado</span><b>${(gu/1000).toFixed(2)} kg</b></div>`;
  const q=$('hf').value.trim().toLowerCase();
  const hs=$('hs').value;
  const list=S.jobs.filter(j=>(!hs||j.st===hs)&&(!q||((j.code||'')+' '+(j.client||'')+' '+j.name+' '+(j.contact||'')).toLowerCase().includes(q))).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
@@ -1311,7 +1312,7 @@ function renderJobs(){
 $('jl').addEventListener('change',async e=>{
  const f=e.target.closest('[data-pf]');if(!f)return;
  const j=S.jobs.find(x=>x.id===f.closest('[data-id]').dataset.id);if(!j)return;
- const jj={...j};if(f.dataset.pf==='pay')jj.pay=f.value;else jj.inv=f.checked;
+ const jj={...j};if(f.dataset.pf==='pay')jj.pay=f.value;else{jj.inv=f.checked;jj.iva=f.checked}
  await put('jobs',jj);flash(f.dataset.pf==='pay'?(jj.pay?'Pago registrado: '+PAY[jj.pay]+'.':'Método de pago quitado.'):(jj.inv?'Marcado como facturado.':'Marcado sin factura.'));
 });
 const closeK=()=>document.querySelectorAll('.kmenu:not([hidden])').forEach(m=>{m.hidden=true;m.previousElementSibling.setAttribute('aria-expanded','false')});
