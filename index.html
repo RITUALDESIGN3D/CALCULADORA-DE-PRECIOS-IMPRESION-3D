@@ -1132,15 +1132,22 @@ function startEdit(j){
  let d=j.fs,miss=false;
  if(!d){miss=true;const ck=Object.keys(CH).find(k=>CH[k].name===j.ch)||$('ch').value,pl=j.plates||1;
   d={ch:ck,own:true,adon:false,mat:j.mat,fil:(j.fil||[]).slice(1).map(f=>({m:f.mat,g:String(r1(f.g/pl))})),shon:!!j.sb,iva:!!j.iva,dd:!!j.ded,cn:j.client,cc:j.contact||'',jn:j.name,n:j.pieces||1,pl,gm:'placa',g:String(j.g||''),sb:j.sb?String(j.sb):''}}
- EDIT=j.id;
+ EDIT=j.id;let est=null;
  if(CH[d.ch])$('ch').value=d.ch;$('own').checked=d.own!==false;$('adon').checked=!!d.adon;
  DRAFT_IDS.forEach(i=>{if(d[i]!=null)$(i).value=d[i]});
  if(d.mat!=null)SEL=d.mat;SHT=true;$('shon').checked=!!d.shon;$('iva').checked=!!d.iva;$('dd').checked=d.dd!==false;
  FIL=Array.isArray(d.fil)?d.fil.slice(0,MAXF).map(x=>({m:x.m,g:x.g})):[];
  if(+d.sb||+d.tp||d.adon)$('adv').open=true;
+ if(miss){
+  d.m=String(Math.round((j.margin||0)*1000)/10);$('m').value=d.m;
+  const tgt=(j.cost||0)*(j.qty||1);$('tH').value=0;$('tM').value='';renderFx();
+  if(tgt>cost().C+0.005){let lo=0,hi=500;for(let i=0;i<50;i++){const mid=(lo+hi)/2;$('tH').value=mid;if(cost().C<tgt)lo=mid;else hi=mid}
+   const tm=Math.round(lo*60),h=Math.floor(tm/60),mn=tm%60;$('tH').value=h;$('tM').value=mn;est=h+' h '+mn+' min'}
+  else $('tH').value='';
+ }
  editUI();renderFx();calc();saveDraft();
  location.hash='cotizar';route();window.scrollTo({top:0});
- flash(miss?`Editando ${j.code}. Vuelve a ingresar el tiempo de impresión.`:`Editando ${j.code}. Guarda los cambios cuando termines.`);
+ flash(miss?(est?`Editando ${j.code}. Tiempo estimado ${est} según el costo guardado. Verifica que el total sea ${money(j.total||j.price*j.qty)}.`:`Editando ${j.code}. Ingresa el tiempo de impresión; el total original era ${money(j.total||j.price*j.qty)}.`):`Editando ${j.code}. Guarda los cambios cuando termines.`);
 }
 const jobNeed=job=>{const n={};(job.fil&&job.fil.length?job.fil:[{mat:job.mat,g:job.gt}]).forEach(f=>{n[f.mat]=r1((n[f.mat]||0)+f.g)});return n};
 async function deduct(job){
@@ -1163,7 +1170,7 @@ $('sq').onclick=async()=>{
   mat:m?m.id:'',matName:fils.length>1?names.join(' + '):(m?(m.b?m.b+' ':'')+m.n:'Manual'),color:fils.length?fils[0].color:(m?m.c:'#888888'),g:r1(plateG()),pieces:n,plates:pl,qty:n*pl,gt:r1(plateG()*pl),
   iva:$('iva').checked,inv:$('iva').checked,sb:num('sb'),code:freeCode(),fs:snap(),total:r1(LAST.R*100)/100,price:LAST.U,net:LAST.net/LAST.Q,margin:LAST.margin,cost:LAST.cost/LAST.Q,ch:LAST.ch,st:'cotizada',ded:false};
  const old=EDIT?S.jobs.find(x=>x.id===EDIT):null;
- if(old){job.id=old.id;job.ts=old.ts;job.code=old.code;if(old.pay)job.pay=old.pay}
+ if(old){job.id=old.id;job.ts=old.ts;job.code=old.code;if(old.pay)job.pay=old.pay;job.prev={...old,prev:undefined}}
  if($('dd').checked){
   if(!m){flash('Elige un material del inventario para descontar, o desmarca la casilla.',1);return}
   if(old&&old.ded)await giveBack(old);
@@ -1321,7 +1328,7 @@ function renderJobs(){
  $('jl').innerHTML=list.length?list.map(j=>{
   const d=new Date(j.ts),ds=isNaN(d)?'':d.toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'});
   const pdfb=typeof window.makePdf==='function'?`<button class="b" type="button" data-act="pdf">PDF</button>`:'';
-  const ac=pdfb+(j.st==='cotizada'?`<button class="b" type="button" data-act="edit">Editar</button><button class="b p" type="button" data-act="print">Marcar impresa</button><button class="b" type="button" data-act="void">Anular${j.ded?' y devolver material':''}</button>`:`<div class="kb"><button type="button" data-act="menu" aria-haspopup="true" aria-expanded="false" aria-label="Más opciones" title="Más opciones"><svg viewBox="0 0 24 24"><rect x="10" y="3" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/><rect x="10" y="17" width="4" height="4"/></svg></button><div class="kmenu" hidden><button type="button" data-act="rm">Eliminar registro</button></div></div>`);
+  const ac=pdfb+(j.st==='cotizada'?`<button class="b" type="button" data-act="edit">Editar</button>${j.prev?'<button class="b" type="button" data-act="restore">Restaurar versión anterior</button>':''}<button class="b p" type="button" data-act="print">Marcar impresa</button><button class="b" type="button" data-act="void">Anular${j.ded?' y devolver material':''}</button>`:`<div class="kb"><button type="button" data-act="menu" aria-haspopup="true" aria-expanded="false" aria-label="Más opciones" title="Más opciones"><svg viewBox="0 0 24 24"><rect x="10" y="3" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/><rect x="10" y="17" width="4" height="4"/></svg></button><div class="kmenu" hidden><button type="button" data-act="rm">Eliminar registro</button></div></div>`);
   const pg=j.st==='anulada'?'':`<div class="pg"><label>Método de pago<select data-pf="pay"><option value="">Sin definir</option><option value="transfer"${j.pay==='transfer'?' selected':''}>Transferencia bancaria</option><option value="cash"${j.pay==='cash'?' selected':''}>Efectivo</option></select></label><label class="fc"><input type="checkbox" data-pf="inv"${j.inv?' checked':''}> Facturado</label></div>`;
   return `<div class="jr${j.st==='anulada'?' x':''}" data-id="${esc(j.id)}">
    ${spool(j.color,30)}
@@ -1344,6 +1351,11 @@ $('jl').addEventListener('click',async e=>{
  const j=S.jobs.find(x=>x.id===b.closest('[data-id]').dataset.id);if(!j)return;
  if(b.dataset.act==='pdf'){showPdf(j);return}
  if(b.dataset.act==='edit'){startEdit(j);return}
+ if(b.dataset.act==='restore'){
+  const pv=j.prev;if(!pv)return;
+  if(j.ded)await giveBack(j);
+  if(pv.ded){const er=await deduct(pv);if(er){if(j.ded)await deduct(j);flash(er,1);return}}
+  await put('jobs',{...pv,prev:{...j,prev:undefined}});flash('Versión anterior restaurada.');return}
  if(b.dataset.act==='print'){
   let jj={...j};
   if(!jj.ded){const er=await deduct(jj);if(er){flash(er,1);return}jj.ded=true}
